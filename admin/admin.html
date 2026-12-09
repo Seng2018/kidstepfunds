@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex, nofollow">
 <title>KidStep Funds Admin</title>
 <meta name="claude:search" content="An admin dashboard for the KidStep Funds website that tracks visitors without cookies. It shows visitors, page views, families who checked a child and clicks to official program sites, with a daily chart, a funnel, and breakdowns by language, country, source, device and program. Green and yellow, like a web analytics dashboard.">
@@ -37,10 +38,11 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 "Nunito Sans",system-ui
 .rng button[aria-pressed=true]{background:var(--sun);color:#1c1600}
 .rng button:focus-visible,.ref:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .ref{font:inherit;font-weight:800;font-size:14px;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.55);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:40px}
+.brandmark{display:flex;align-items:center;gap:9px}.brandmark svg{width:26px;height:26px;flex:none}
 .demo{background:var(--sun);color:#1c1600;font-weight:700;font-size:14px;padding:8px max(4vw,16px);display:none}
 </style>
 <header class="top band"><div class="wrap">
-  <b>KidStep Funds · Admin</b>
+  <b class="brandmark"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="40" width="14" height="18" rx="3" fill="#ffffff"/><rect x="25" y="28" width="14" height="30" rx="3" fill="#ffffff"/><rect x="44" y="16" width="14" height="42" rx="3" fill="#ffffff"/><circle cx="51" cy="8" r="6.5" fill="#ffc72c"/></svg><span>KidStep <span style="color:var(--sun)">Funds</span> · Admin</span></b>
   <span class="live"><span class="dot"></span><span id="live">–</span></span>
   <div class="rng" role="group" aria-label="Date range"><button data-d="7" aria-pressed="false">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90" aria-pressed="false">90 days</button></div>
   <button class="ref" id="ref" type="button">Refresh</button>

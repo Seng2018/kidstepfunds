@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>KidStep Funds</title>
 <meta name="claude:search" content="A simple step-by-step checker that asks a parent six quick questions, one at a time, then shows the education money programs their child may get, such as Trump Accounts, Oklahoma 529 and Oklahoma's Promise, with a link to apply free and a short document checklist. Big buttons, one question per screen, in seven languages. Like a benefits finder or quiz.">
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,900&family=Noto+Sans+Lao:wght@400;700&family=Noto+Sans+Thai:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&display=swap" rel="stylesheet">
@@ -30,7 +31,7 @@ a{color:var(--green)}
 <style>
 .top{background:#0b6e43;color:#fff;padding:10px 0}
 .top .col{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.logo{font-weight:900;font-size:19px;margin-right:auto}
+.logo{display:flex;align-items:center;gap:9px;font-weight:900;font-size:19px;letter-spacing:-.01em;margin-right:auto}.logo svg{width:28px;height:28px;flex:none}.logo .f{color:var(--sun)}
 .top select{font:inherit;font-size:16px;font-weight:700;border-radius:10px;border:0;padding:8px 10px;min-height:44px;background:#fff;color:#14231b}
 .top select:focus-visible{outline:3px solid var(--sun)}
 .ng{font-size:13px;opacity:.85;width:100%}
@@ -45,7 +46,7 @@ a{color:var(--green)}
 </style>
 <div class="tick" role="region" aria-label="Messages"><div class="col"><button type="button" id="tkp" aria-label="Previous message">‹</button><p id="tk"></p><button type="button" id="tkx" aria-label="Next message">›</button></div></div>
 <header class="top"><div class="col">
-  <div class="logo">KidStep Funds</div>
+  <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="40" width="14" height="18" rx="3" fill="#ffffff"/><rect x="25" y="28" width="14" height="30" rx="3" fill="#ffffff"/><rect x="44" y="16" width="14" height="42" rx="3" fill="#ffffff"/><circle cx="51" cy="8" r="6.5" fill="#ffc72c"/></svg><span>KidStep <span class="f">Funds</span></span></div>
   <label class="sr" for="lng" style="position:absolute;left:-9999px">Language</label>
   <select id="lng" aria-label="Language"><option value="en">English</option><option value="es">Español</option><option value="zh">中文</option><option value="vi">Tiếng Việt</option><option value="lo">ລາວ</option><option value="th">ไทย</option><option value="hi">हिन्दी</option></select>
   <div class="ng" data-t="notgov">Independent guide · not a government website</div>
