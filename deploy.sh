@@ -42,7 +42,7 @@ npm install --omit=dev
 set -a; . ./.env; set +a
 npm run db:init
 pm2 delete kidstep >/dev/null 2>&1 || true
-pm2 start server.js --name kidstep --update-env
+pm2 start npm --name kidstep --update-env -- run serve
 pm2 save
 pm2 startup systemd -u root --hp /root >/dev/null || true
 
