@@ -1,0 +1,16 @@
+{
+  "name": "kidstepfunds",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KidStep Funds: eligibility checker, cookieless visit tracking and admin dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "db:init": "node scripts/init-db.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}

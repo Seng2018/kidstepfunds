@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>KidStep Funds Admin</title>
+<meta name="claude:search" content="An admin dashboard for the KidStep Funds website that tracks visitors without cookies. It shows visitors, page views, families who checked a child and clicks to official program sites, with a daily chart, a funnel, and breakdowns by language, country, source, device and program. Green and yellow, like a web analytics dashboard.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an owner's daily check-in, calm and exact
+   IDEA the app's own passbook look turned into a ledger of visits
+   PICTURE the daily visitors line with checks under it, full width
+   COLOUR white, ink, money green accent, school-bus yellow for the live/demo strip
+   TYPE Nunito Sans 900 for figures, 400/700 text
+   LAYOUT finding title + range; KPI row; chart; funnel beside languages; lists grid; recent table */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1712);--ink:light-dark(#14231b,#e9f2ec);--mute:light-dark(#56685e,#a9bdb1);--line:light-dark(#dfe7e2,#263a2f);--card:light-dark(#f5f8f6,#132019);--green:light-dark(#0b6e43,#46c486);--soft:light-dark(#9cc9b2,#2f6b4c);--sun:#ffc72c;--up:light-dark(#0b6e43,#46c486);--down:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#0b6e43;color:#fff;padding-block:12px}
+.top .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top b{font-size:18px;font-weight:900}
+.live{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-right:auto}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px rgba(255,199,44,.25)}
+.rng{display:flex;border:1.5px solid rgba(255,255,255,.55);border-radius:10px;overflow:hidden}
+.rng button{all:unset;cursor:pointer;padding:8px 14px;font-weight:800;font-size:14px;min-height:28px}
+.rng button[aria-pressed=true]{background:var(--sun);color:#1c1600}
+.rng button:focus-visible,.ref:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.ref{font:inherit;font-weight:800;font-size:14px;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.55);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:40px}
+.demo{background:var(--sun);color:#1c1600;font-weight:700;font-size:14px;padding:8px max(4vw,16px);display:none}
+</style>
+<header class="top band"><div class="wrap">
+  <b>KidStep Funds · Admin</b>
+  <span class="live"><span class="dot"></span><span id="live">–</span></span>
+  <div class="rng" role="group" aria-label="Date range"><button data-d="7" aria-pressed="false">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90" aria-pressed="false">90 days</button></div>
+  <button class="ref" id="ref" type="button">Refresh</button>
+</div></header>
+<div class="demo" id="demo">Sample data shown. This preview isn't connected to your server; on kidstepfunds.com/admin it shows real visits.</div>
+
+<style>
+.head{padding-top:26px}
+.head h1{font-size:clamp(26px,3.4vw,38px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:900;text-wrap:balance;max-width:30ch}
+.head p{margin:0;color:var(--mute)}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin-top:20px}
+.k{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}
+.k .l{font-weight:700;color:var(--mute);font-size:14px}
+.k .v{font-size:clamp(28px,3.4vw,38px);font-weight:900;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.k .c{font-size:13px;font-weight:800}
+.c.up{color:var(--up)}.c.down{color:var(--down)}.c.flat{color:var(--mute)}
+</style>
+<main>
+<section class="band head"><div class="wrap">
+  <h1 id="title">Loading visits…</h1>
+  <p id="sub"></p>
+  <div class="kpis" id="kpis"></div>
+</div></section>
+
+<style>
+.panel{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.panel h2{font-size:16px;margin:0 0 4px;font-weight:900}
+.panel .note{font-size:13px;color:var(--mute);margin:0 0 10px}
+.chartband{margin-top:16px}
+.fig{position:relative;height:300px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
+.key{display:flex;gap:16px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.key i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+</style>
+<section class="band chartband"><div class="wrap panel">
+  <h2>Visitors each day</h2>
+  <div class="key"><span><i style="background:var(--green)"></i>Visitors</span><span><i style="background:var(--soft)"></i>Checked a child</span></div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Daily visitors chart"></svg></div>
+</div></section>
+
+<style>
+.grid{display:grid;gap:16px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.row .nm{line-height:1.25}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);border-radius:6px}
+.row .n{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:3.5em}
+.fun .row{grid-template-columns:minmax(0,11em) minmax(0,1fr) auto}
+.fun .bar{height:22px}
+.empty{color:var(--mute);font-size:14px}
+</style>
+<section class="band"><div class="wrap grid">
+  <div class="panel fun"><h2>From visit to official site</h2><p class="note">Share of visitors who reached each step</p><div class="rows" id="funnel"></div></div>
+  <div class="panel"><h2>Official links clicked</h2><p class="note">Clicks to each program's sign-up page</p><div class="rows" id="programs"></div></div>
+  <div class="panel"><h2>Languages</h2><p class="note">Visitors by language shown</p><div class="rows" id="langs"></div></div>
+  <div class="panel"><h2>Where visitors come from</h2><p class="note">Website that sent them</p><div class="rows" id="sources"></div></div>
+  <div class="panel"><h2>Countries</h2><p class="note">From Cloudflare, top 10</p><div class="rows" id="countries"></div></div>
+  <div class="panel"><h2>Devices</h2><p class="note">Visitors by screen type</p><div class="rows" id="devices"></div></div>
+</div></section>
+
+<style>
+.fam{margin-top:16px}
+.fam .sum{display:flex;gap:16px;flex-wrap:wrap;font-weight:800;margin:4px 0 12px;font-size:14px}
+.fam .sum span{white-space:nowrap}
+.fam select{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:36px}
+.fam td{white-space:normal;vertical-align:top}
+.fam a{color:var(--green);font-weight:700;overflow-wrap:anywhere}
+.st-new{color:#8a5a00}.st-paid{color:var(--green);font-weight:800}
+</style>
+<section class="band fam"><div class="wrap panel">
+  <h2>Families who want $39 help</h2>
+  <p class="note">They agreed to the success fee. Contact them, then update the status as their applications move.</p>
+  <div class="sum" id="fsum"></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Name</th><th>Contact</th><th>Language</th><th>Funds chosen</th><th>Status</th></tr></thead><tbody id="fam"></tbody></table></div>
+</div></section>
+
+<style>
+.recent{margin-top:16px;margin-bottom:40px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:700}
+.privacy{font-size:13px;color:var(--mute);margin-top:12px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+<section class="band recent"><div class="wrap panel">
+  <h2>Latest activity</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Event</th><th>Detail</th><th>Language</th><th>Country</th><th>Device</th></tr></thead><tbody id="recent"></tbody></table></div>
+  <p class="privacy">Visitors are counted with a hash that changes every day. No cookies, IP addresses or eligibility answers are stored.</p>
+</div></section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=n=>Number(n||0).toLocaleString("en-US");
+const PROG={t1000:"Trump Account + $1,000",tacct:"Trump Account",dell:"Dell $250 gift",okst:"Oklahoma $250 top-up","529":"Oklahoma 529",prom:"Oklahoma's Promise",pctc:"Parental Choice Tax Credit",x_ssn:"Trump Account (needs SSN)",x_state:"Other state's 529 plan",x_prom:"Oklahoma's Promise (income)",x_pctc:"Tax credit if private school",x_fafsa:"FAFSA and Pell Grant",x_hs:"Head Start"};
+const LANG={en:"English",es:"Español",zh:"中文",vi:"Tiếng Việt",lo:"ລາວ",th:"ไทย",hi:"हिन्दी","?":"Unknown"};
+const EV={view:"Visited",check:"Checked a child",ready:"Had all documents",offer:"Pressed $39 help",more:"Opened another option",apply:"Clicked official link",cta:"Pressed Check free",lang:"Changed language",legal:"Opened legal page"};
+let cn=null;try{cn=new Intl.DisplayNames(["en"],{type:"region"})}catch(e){}
+const country=c=>c==="?"?"Unknown":(cn?cn.of(c):c)||c;
+let days=30,data=null,demo=false;
+
+function sample(d){
+  let seed=42;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const daily=[],now=new Date();let V=0,C=0,A=0,PV=0,PC=0,PA=0;
+  for(let i=d*2-1;i>=0;i--){const dt=new Date(now);dt.setDate(now.getDate()-i);const base=18+((d*2-i)*1.1);const wk=[.8,1.15,1.1,1,1,.9,.75][dt.getDay()];
+    const v=Math.round(base*wk*(.8+rnd()*.4)),c=Math.round(v*(.52+rnd()*.12)),a=Math.round(c*(.55+rnd()*.25));
+    if(i<d){V+=v;C+=c;A+=a;daily.push({day:dt.toLocaleDateString("en-CA"),visitors:v,checked:c,applies:a})}else{PV+=v;PC+=c;PA+=a}}
+  const split=(tot,parts)=>parts.map(([k,w])=>({k,n:Math.round(tot*w)}));
+  const ev=["view","check","apply","view","apply","lang","view","check","cta","apply"],pr=["t1000","529","okst","prom","dell"],lg=["en","es","lo","vi","en","th","zh","hi"],co=["US","US","US","LA","US","MX","TH"],dv=["mobile","mobile","desktop","mobile","tablet"];
+  const recent=[];for(let i=0;i<25;i++){const e=ev[i%ev.length];recent.push({ts:new Date(now-i*7.3*60000).toISOString(),event:e,program:e==="apply"?pr[i%pr.length]:null,lang:lg[i%lg.length],country:co[i%co.length],device:dv[i%dv.length]})}
+  return{days:d,totals:{visitors:V,views:Math.round(V*1.45),checked:C,ready:Math.round(C*.46),offers:Math.round(C*.09),applies:A,appliers:Math.round(A*.8)},prev:{visitors:PV,views:Math.round(PV*1.4),checked:PC,ready:Math.round(PC*.44),offers:Math.round(PC*.08),applies:PA,appliers:Math.round(PA*.8)},daily,
+    langs:split(V,[["en",.46],["es",.22],["lo",.12],["vi",.09],["th",.05],["zh",.04],["hi",.02]]),
+    countries:split(V,[["US",.88],["LA",.05],["MX",.03],["TH",.02],["CA",.02]]),
+    devices:split(V,[["mobile",.71],["desktop",.24],["tablet",.05]]),
+    sources:split(V,[["direct",.38],["facebook.com",.31],["google",.17],["tiktok.com",.08],["youtube.com",.06]]),
+    programs:split(A,[["t1000",.34],["529",.24],["okst",.16],["prom",.12],["dell",.09],["pctc",.05]]),recent,live:3};
+}
+
+function chg(a,b){if(!b)return'<span class="c flat">New this period</span>';const p=Math.round((a-b)/b*100);const cls=p>0?"up":p<0?"down":"flat";return`<span class="c ${cls}">${p>0?"▲":p<0?"▼":"–"} ${Math.abs(p)}% vs previous ${days} days</span>`}
+function rows(el,list,label){const max=Math.max(1,...list.map(r=>r.n));$(el).innerHTML=list.length?list.map(r=>`<div class="row"><span class="nm" title="${esc(label(r.k))}">${esc(label(r.k))}</span><span class="bar"><i style="width:${(r.n/max*100).toFixed(1)}%"></i></span><span class="n">${nf(r.n)}</span></div>`).join(""):'<p class="empty">No data yet.</p>'}
+
+function draw(){
+  const s=$("svg"),fig=$("fig");if(!data)return;const W=fig.clientWidth,H=fig.clientHeight;const d=data.daily||[];
+  if(!d.length||!W){s.innerHTML="";return}
+  const L=40,R=12,T=12,B=28,max=Math.max(4,...d.map(r=>r.visitors));const step=Math.pow(10,Math.floor(Math.log10(max)));const top=Math.ceil(max/step)*step;
+  const x=i=>L+(d.length===1?0:i*(W-L-R)/(d.length-1)),y=v=>T+(1-v/top)*(H-T-B);
+  let g="";for(let i=0;i<=4;i++){const v=top*i/4,yy=y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${nf(Math.round(v))}</text>`}
+  const every=W<520?Math.ceil(d.length/4):Math.ceil(d.length/8);
+  d.forEach((r,i)=>{if((i%every===0&&d.length-1-i>=every*.6)||i===d.length-1){const dt=new Date(r.day+"T12:00:00");g+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===d.length-1?"end":i===0?"start":"middle"}">${dt.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</text>`}});
+  const path=k=>d.map((r,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(r[k]).toFixed(1)}`).join("");
+  const area=`${path("visitors")}L${x(d.length-1)},${y(0)}L${x(0)},${y(0)}Z`;
+  const last=d[d.length-1];
+  s.innerHTML=g+`<path d="${area}" fill="var(--green)" opacity=".08"/><path d="${path("checked")}" fill="none" stroke="var(--soft)" stroke-width="2"/><path d="${path("visitors")}" fill="none" stroke="var(--green)" stroke-width="2.5"/><circle cx="${x(d.length-1)}" cy="${y(last.visitors)}" r="4" fill="var(--green)"/>`+
+    d.map((r,i)=>`<rect x="${x(i)-(W-L-R)/d.length/2}" y="${T}" width="${(W-L-R)/d.length}" height="${H-T-B}" fill="transparent"><title>${r.day}: ${r.visitors} visitors, ${r.checked} checked, ${r.applies} official clicks</title></rect>`).join("");
+}
+const ro=new ResizeObserver(draw);ro.observe($("fig"));
+
+function render(){
+  const t=data.totals,p=data.prev||{};
+  const pct=t.visitors?Math.round(t.checked/t.visitors*100):0;
+  $("title").textContent=t.visitors?`${nf(t.visitors)} families visited in the last ${days} days, and ${pct}% checked their child`:`No visits in the last ${days} days yet`;
+  $("sub").textContent=`Updated ${new Date(data.generated||Date.now()).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"})}${demo?" · sample data":""}`;
+  $("live").textContent=`${nf(data.live)} on the site now`;
+  const K=[["Visitors","visitors"],["Checked a child","checked"],["Wanted $39 help","offers"],["Official link clicks","applies"]];
+  $("kpis").innerHTML=K.map(([l,k])=>`<div class="k"><div class="l">${l}</div><div class="v">${nf(t[k])}</div>${chg(t[k],p[k])}</div>`).join("");
+  const F=[["Visited",t.visitors],["Checked a child",t.checked],["Had all documents",t.ready||0],["Wanted $39 help",t.offers||0],["Clicked an official link",t.appliers]];
+  $("funnel").innerHTML=F.map(([l,n])=>{const w=t.visitors?n/t.visitors*100:0;return`<div class="row"><span class="nm">${l}</span><span class="bar"><i style="width:${w.toFixed(1)}%"></i></span><span class="n">${nf(n)} · ${Math.round(w)}%</span></div>`}).join("");
+  rows("programs",data.programs||[],k=>PROG[k]||k);
+  rows("langs",data.langs||[],k=>LANG[k]||k);
+  rows("sources",data.sources||[],k=>k==="direct"?"Direct or app":k==="google"?"Google search":k);
+  rows("countries",data.countries||[],country);
+  rows("devices",data.devices||[],k=>k?k[0].toUpperCase()+k.slice(1):"Unknown");
+  $("recent").innerHTML=(data.recent||[]).map(r=>`<tr><td data-l="Time">${esc(new Date(r.ts).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}</td><td data-l="Event">${esc(EV[r.event]||r.event)}</td><td data-l="Detail">${esc(r.program?(PROG[r.program]||r.program):"")}</td><td data-l="Language">${esc(LANG[r.lang]||r.lang||"")}</td><td data-l="Country">${esc(r.country?country(r.country):"")}</td><td data-l="Device">${esc(r.device||"")}</td></tr>`).join("")||'<tr><td colspan="6" class="empty">No activity yet.</td></tr>';
+  draw();
+}
+
+const STL={new:"New",helping:"Helping",approved:"Approved",billed:"Billed $39",paid:"Paid",not_approved:"Not approved"};
+let fam=null;
+function sampleFam(){const n=["Somphone","Maria","Linh","Anong","Wei","Priya","James"],l=["lo","es","vi","th","zh","hi","en"],st=["new","helping","approved","billed","paid","paid","not_approved"],f=[["t1000","okst"],["529","prom"],["t1000"],["pctc","prom"],["529"],["dell","okst","529"],["prom"]];
+  return{statuses:Object.keys(STL),rows:n.map((x,i)=>({id:i+1,created_at:new Date(Date.now()-i*26*3600e3).toISOString(),name:x,email:i%2?null:x.toLowerCase()+"@example.com",phone:i%2?"(405) 555-01"+(10+i):null,sms_ok:!!(i%2),lang:l[i],funds:f[i],status:st[i]}))}}
+function renderFam(){
+  const rows=fam.rows||[],c={};rows.forEach(r=>c[r.status]=(c[r.status]||0)+1);
+  $("fsum").innerHTML=`<span>${nf(rows.length)} families</span><span class="st-new">${nf(c.new||0)} new</span><span>${nf(c.approved||0)} approved</span><span>${nf(c.billed||0)} billed</span><span class="st-paid">${nf(c.paid||0)} paid · $${nf((c.paid||0)*39)}</span>`;
+  $("fam").innerHTML=rows.map(r=>`<tr><td data-l="Date">${esc(new Date(r.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</td><td data-l="Name">${esc(r.name)}</td><td data-l="Contact">${r.email?`<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:""}${r.email&&r.phone?"<br>":""}${r.phone?`<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>${r.sms_ok?" · texts OK":""}`:""}</td><td data-l="Language">${esc(LANG[r.lang]||r.lang||"")}</td><td data-l="Funds">${esc((r.funds||[]).map(f=>PROG[f]||f).join(", "))}</td><td data-l="Status"><select data-id="${esc(r.id)}" aria-label="Status for ${esc(r.name)}">${(fam.statuses||Object.keys(STL)).map(sv=>`<option value="${esc(sv)}"${sv===r.status?" selected":""}>${esc(STL[sv]||sv)}</option>`).join("")}</select></td></tr>`).join("")||'<tr><td colspan="6" class="empty">No families yet.</td></tr>';
+}
+$("fam").addEventListener("change",async e=>{const sel=e.target.closest("select[data-id]");if(!sel)return;const r=fam.rows.find(x=>String(x.id)===sel.dataset.id);if(r)r.status=sel.value;renderFam();
+  if(!demo){try{await fetch("/api/admin/signups/"+encodeURIComponent(sel.dataset.id),{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({status:sel.value})})}catch(x){}}});
+async function loadFam(){try{const r=await fetch("/api/admin/signups",{cache:"no-store",credentials:"same-origin"});if(!r.ok)throw 0;fam=await r.json()}catch(e){fam=sampleFam()}renderFam()}
+async function load(){
+  try{
+    const r=await fetch("/api/admin/stats?days="+days,{cache:"no-store",credentials:"same-origin"});
+    if(!r.ok)throw new Error(r.status);
+    data=await r.json();demo=false;
+  }catch(e){data=sample(days);data.generated=new Date().toISOString();demo=true}
+  $("demo").style.display=demo?"block":"none";
+  render();loadFam();
+}
+document.querySelectorAll(".rng button").forEach(b=>b.addEventListener("click",()=>{days=Number(b.dataset.d);document.querySelectorAll(".rng button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));load()}));
+$("ref").addEventListener("click",load);
+setInterval(()=>{if(!document.hidden)load()},60000);
+load();
+}
+</script>
+</body>
+</html>

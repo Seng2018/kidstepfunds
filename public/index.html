@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KidStep Funds</title>
+<meta name="claude:search" content="A free eligibility checker that matches a child to education and savings money programs such as Trump Accounts, the Oklahoma 529 plan, Oklahoma's Promise and the Parental Choice Tax Credit. A parent answers six questions and sees each matching program, its amount and a link to the official sign-up page. A dot chart shows how few Oklahoma children have 529 savings. Includes a document checklist, optional paid step-by-step help, Terms of Use and a Privacy Policy. Available in English, Spanish, Chinese, Vietnamese, Lao, Thai and Hindi, green and school-bus yellow, like a benefits finder or a scholarship matcher.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800;6..12,900&family=Noto+Sans+Lao:wght@400;600;800&family=Noto+Sans+Thai:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool for parents: warm, plain, trustworthy
+   IDEA a school savings passbook: each program a stamped entry, the total in a yellow tally box
+   PICTURE the live result panel: big "up to" total on school-bus yellow, matched entries below
+   COLOUR white ground, deep money green, school-bus yellow, ink; night = same on deep green-black
+   TYPE Nunito Sans 900 display + Nunito Sans text; Noto Sans Lao for Lao
+   LAYOUT laptop: title row, then questions left / results right; phone: title, questions, results, sticky total bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1712);--ink:light-dark(#14231b,#e9f2ec);--mute:light-dark(#4f6157,#a9bdb1);--line:light-dark(#d9e3dc,#263a2f);--card:light-dark(#f4f8f5,#142219);--green:light-dark(#0b6e43,#46c486);--greenbg:light-dark(#0b6e43,#0f3d27);--sun:#ffc72c;--sunink:#1c1600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans","Noto Sans Lao",system-ui,sans-serif;overflow-x:clip}
+body.lo{font-family:"Noto Sans Lao","Nunito Sans",system-ui,sans-serif}
+body.th{font-family:"Noto Sans Thai","Nunito Sans",system-ui,sans-serif}
+body.hi{font-family:"Noto Sans Devanagari","Nunito Sans",system-ui,sans-serif}
+body.zh{font-family:"Nunito Sans","PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+a{color:var(--green)}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--greenbg);color:#fff;padding:12px max(5vw,16px)}
+.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.01em}
+.logo svg{width:30px;height:30px;flex:none}
+.notgov{font-size:13px;opacity:.85;margin-right:auto}
+.lang{display:flex;flex-wrap:wrap;border:1.5px solid rgba(255,255,255,.6);border-radius:14px;overflow:hidden}
+.lang button{all:unset;cursor:pointer;padding:8px 13px;min-height:28px;font-weight:800;font-size:14px;white-space:nowrap}
+@media(max-width:600px){.top .wrap{row-gap:8px}.lang{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.lang button{padding:9px 4px;text-align:center}}
+.lang button[aria-pressed=true]{background:var(--sun);color:var(--sunink)}
+.lang button:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
+</style>
+<style>
+.tick{background:var(--sun);color:var(--sunink);padding:8px max(5vw,16px)}
+.tick .wrap{display:flex;align-items:center;gap:8px}
+.tick p{margin:0;flex:1;font-weight:800;font-size:15px;line-height:1.35;min-height:2.7em;display:flex;align-items:center;transition:opacity .35s}
+.tick p.fade{opacity:0}
+.tick button{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(28,22,0,.35);background:transparent;color:var(--sunink);font:900 18px/1 inherit;cursor:pointer}
+.tick button:focus-visible{outline:3px solid var(--sunink);outline-offset:1px}
+.tick .num{font-size:13px;font-weight:800;opacity:.7;white-space:nowrap}
+@media(min-width:700px){.tick p{min-height:0;justify-content:center;text-align:center}}
+</style>
+<div class="tick" role="region" aria-label="Messages"><div class="wrap"><button type="button" id="tkp" aria-label="Previous message">‹</button><p id="tk"></p><span class="num" id="tkn"></span><button type="button" id="tkx" aria-label="Next message">›</button></div></div>
+<header class="top"><div class="wrap">
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="4" fill="#ffc72c"/><rect x="7" y="10" width="18" height="3" rx="1.5" fill="#0b6e43"/><circle cx="12" cy="19" r="3" fill="#0b6e43"/><rect x="17" y="17" width="8" height="2" rx="1" fill="#0b6e43"/><rect x="17" y="21" width="5" height="2" rx="1" fill="#0b6e43"/></svg>KidStep Funds</div>
+  <div class="notgov" data-t="notgov">Independent guide · not a government website</div>
+  <div class="lang" role="group" aria-label="Language"><button data-l="en" lang="en" aria-pressed="true">English</button><button data-l="es" lang="es" aria-pressed="false">Español</button><button data-l="zh" lang="zh-Hans" aria-pressed="false">中文</button><button data-l="vi" lang="vi" aria-pressed="false">Tiếng Việt</button><button data-l="lo" lang="lo" aria-pressed="false">ລາວ</button><button data-l="th" lang="th" aria-pressed="false">ไทย</button><button data-l="hi" lang="hi" aria-pressed="false">हिन्दी</button></div>
+</div></header>
+
+<style>
+.hero h1{font-size:clamp(30px,4.4vw,48px);line-height:1.08;letter-spacing:-.02em;font-weight:900;margin:0 0 12px;text-wrap:balance;max-width:22ch}
+body.lo .hero h1,body.zh .hero h1,body.vi .hero h1,body.th .hero h1,body.hi .hero h1{line-height:1.3;letter-spacing:0;max-width:24ch}
+.hero p{margin:0;color:var(--mute);max-width:62ch;font-size:17px}
+.h1b{display:block;color:var(--green)}
+.cta{display:inline-flex;align-items:center;min-height:48px;margin-top:18px;padding:12px 22px;border-radius:12px;background:var(--green);color:#fff;font-weight:900;text-decoration:none;font-size:17px}
+.cta::after{content:"→";margin-left:10px}
+.cta:hover{filter:brightness(1.08)}
+.cta:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+:root[data-theme=dark] .cta{color:#062114}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cta{color:#062114}}
+.grid{display:grid;gap:clamp(20px,3vw,36px);margin-top:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);align-items:start}.res{position:sticky;top:16px}}
+.qs{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.sample{font-size:13px;color:var(--mute);margin:0 0 14px}
+.f{margin-bottom:16px}
+.f>label,.f>.lb{display:block;font-weight:800;margin-bottom:6px;font-size:15px}
+select,input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+select:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:1px;border-color:var(--green)}
+.money{position:relative}.money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute)}.money input{padding-left:26px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{font:inherit;font-size:15px;font-weight:700;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+:root[data-theme=dark] .seg button[aria-pressed=true]{color:#062114}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{color:#062114}}
+.seg button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.reset{font:inherit;font-size:14px;font-weight:700;background:none;border:0;color:var(--green);cursor:pointer;padding:8px 0;text-decoration:underline}
+</style>
+<main>
+<section class="band hero"><div class="wrap">
+  <h1><span data-t="h1">Your child may already have free money waiting</span> <span class="h1b" data-t="h1b">Find out in 2 minutes.</span></h1>
+  <p data-t="lead">You work hard for your kids. Now let the money already set aside for them start working too. Answer six questions, see every program your child qualifies for, and sign up free on the official sites.</p>
+  <a class="cta" href="#qs" data-t="cta">Is your child in? Check free</a>
+<style>
+.stat{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:22px;padding:16px 18px;border-radius:14px;background:var(--card);border:1px solid var(--line);max-width:860px}
+.dots{display:grid;grid-template-columns:repeat(20,10px);gap:4px;flex:none}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--green)}
+.stat .tx{flex:1 1 260px;font-size:16px}
+.stat b{font-size:22px;font-weight:900;color:var(--green);margin-right:4px;white-space:nowrap}
+.stat a{font-size:13px;display:inline-block;margin-top:4px}
+@media(max-width:420px){.dots{grid-template-columns:repeat(20,8px);gap:3px}.dots i{width:8px;height:8px}}
+</style>
+  <div class="stat"><div class="dots" id="dots" aria-hidden="true"></div><div class="tx"><b data-t="st_big">Only 5 in 100</b> <span data-t="st_txt">Oklahoma children had money in an Oklahoma 529 college savings account by age 17.</span><br><a href="https://openscholarship.wustl.edu/csd_research/" target="_blank" rel="noopener" data-t="st_src">Source: Washington University SEED for Oklahoma Kids study, children born in 2007</a></div></div>
+
+  <div class="grid">
+    <form class="qs" id="qs" autocomplete="off">
+      <p class="sample" data-t="sample">Example answers shown. Change them to match your child.</p>
+      <div class="f"><label for="by" data-t="q_by">Child's birth year</label><select id="by"></select></div>
+      <div class="f"><div class="lb" id="lb-ssn" data-t="q_ssn">U.S. citizen with a Social Security number?</div><div class="seg" role="group" aria-labelledby="lb-ssn" data-k="ssn"><button type="button" data-v="1" data-t="yes">Yes</button><button type="button" data-v="0" data-t="no">No</button></div></div>
+      <div class="f"><div class="lb" id="lb-ok" data-t="q_ok">Live in Oklahoma?</div><div class="seg" role="group" aria-labelledby="lb-ok" data-k="ok"><button type="button" data-v="1" data-t="yes">Yes</button><button type="button" data-v="0" data-t="no">No</button></div></div>
+      <div class="f"><label for="inc" data-t="q_inc">Household income per year, before tax</label><div class="money"><span>$</span><input id="inc" type="number" inputmode="numeric" min="0" step="1000"></div></div>
+      <div class="f"><label for="kids" data-t="q_kids">Children in the household</label><select id="kids"><option>1</option><option>2</option><option>3</option><option>4</option><option value="5">5+</option></select></div>
+      <div class="f"><div class="lb" id="lb-sch" data-t="q_school">School now</div><div class="seg" role="group" aria-labelledby="lb-sch" data-k="school"><button type="button" data-v="none" data-t="s_none">Not in school yet</button><button type="button" data-v="pub" data-t="s_pub">Public school</button><button type="button" data-v="priv" data-t="s_priv">Private school</button><button type="button" data-v="home" data-t="s_home">Homeschool</button></div></div>
+      <div class="f" id="f-grade"><label for="grade" data-t="q_grade">Grade</label><select id="grade"></select></div>
+      <button type="button" class="reset" id="reset" data-t="reset">Start over with the example</button>
+    </form>
+
+<style>
+.res{border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.tally{background:var(--sun);color:var(--sunink);padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end}
+.tally .k{font-weight:800;font-size:15px;grid-column:1/-1}
+.tally .big{font-weight:900;font-size:clamp(44px,7vw,72px);line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.tally .big small{font-size:.32em;letter-spacing:0;font-weight:800;margin-right:6px;vertical-align:middle}
+.tally .n{font-weight:800;text-align:right;font-size:15px}
+.tally .plus{grid-column:1/-1;font-weight:700;font-size:15px}
+.list{padding:8px 16px 16px;background:var(--bg)}
+.m{border-bottom:1px dashed var(--line);padding:16px 4px}
+.m:last-child{border-bottom:0}
+.mh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mh h3{margin:0;font-size:18px;font-weight:900;line-height:1.3;margin-right:auto}
+.amt{font-weight:900;font-size:20px;color:var(--green);white-space:nowrap}
+.chip{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;margin:6px 0 4px;border:1.5px solid currentColor}
+.c-open{color:var(--green)}.c-soon{color:light-dark(#8a5a00,#ffc72c)}.c-later{color:var(--mute)}
+.m p{margin:4px 0 8px;color:var(--mute);font-size:15.5px}
+.go{display:inline-flex;align-items:center;gap:6px;font-weight:800;text-decoration:none;min-height:44px;font-size:15.5px}
+.go:hover{text-decoration:underline}
+.go small{color:var(--mute);font-weight:600}
+.empty{padding:20px 4px;color:var(--mute)}
+@media(max-width:899px){.sticky{position:fixed;left:0;right:0;bottom:0;background:var(--sun);color:var(--sunink);display:flex;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));font-weight:800;z-index:5;box-shadow:0 -1px 0 rgba(0,0,0,.15)}.sticky b{font-size:22px;font-weight:900}.sticky a{margin-left:auto;color:var(--sunink);font-weight:900;min-height:44px;display:flex;align-items:center}body{padding-bottom:68px}}
+@media(min-width:900px){.sticky{display:none}}
+</style>
+    <section class="res" id="res" aria-live="polite">
+      <div class="tally"><div class="k" data-t="tot_lbl">Free money your child may get</div><div class="big" id="tot"></div><div class="n" id="cnt"></div><div class="plus" id="plus"></div></div>
+      <div class="list" id="list"></div>
+    </section>
+  </div>
+</div></section>
+
+<style>
+.docs{background:var(--card);border-top:1px solid var(--line)}
+.docs h2{font-size:clamp(26px,3.2vw,36px);line-height:1.15;margin:0 0 6px;font-weight:900;letter-spacing:-.01em}
+.docs>.wrap>p{color:var(--mute);margin:0 0 16px;max-width:62ch}
+.prog{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-weight:800}
+.prog .track{flex:1;max-width:420px;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.prog .track i{display:block;height:100%;background:var(--green);transition:width .3s}
+.dl{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:0;padding:0;list-style:none}
+.dl label{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:44px}
+.dl input{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--green)}
+.dl b{display:block;font-weight:800}
+.dl small{color:var(--mute);font-size:13.5px}
+.dl label:has(input:checked){border-color:var(--green)}
+.offer{display:none;margin-top:20px;border:2px solid var(--green);border-radius:16px;padding:20px;background:var(--bg);max-width:760px}
+.offer.on{display:block}
+.offer h3{margin:0 0 6px;font-size:22px;font-weight:900}
+.offer p{margin:0 0 14px}
+.offer .free{font-size:14px;color:var(--mute);margin:10px 0 0}
+.ob{font:inherit;font-weight:900;font-size:17px;border:0;border-radius:12px;padding:12px 20px;min-height:48px;background:var(--green);color:#fff;cursor:pointer}
+.ob:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+:root[data-theme=dark] .ob{color:#062114}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ob{color:#062114}}
+.agree{display:flex;gap:12px;align-items:flex-start;font-weight:700;margin:0 0 14px;cursor:pointer}.agree input{width:24px;height:24px;flex:none;margin:1px 0 0;accent-color:var(--green)}.ob:disabled,.btn:disabled{opacity:.45;cursor:default}
+.thx{font-weight:800;color:var(--green);margin-top:10px;display:none}
+</style>
+<section class="band docs" id="docs"><div class="wrap">
+  <h2 data-t="ck_h">Check your documents</h2>
+  <p data-t="ck_p">Tick what you already have for the programs above. Nothing is uploaded or sent.</p>
+  <div class="prog"><span id="ckn"></span><span class="track"><i id="ckbar"></i></span></div>
+  <ul class="dl" id="dl"></ul>
+  <div class="offer" id="offer" aria-live="polite">
+    <h3 data-t="of_h">You're ready to apply</h3>
+    <p id="ofp"></p>
+    <label class="agree"><input type="checkbox" id="agree"><span><span data-t="of_agree">I agree to the $39 success fee and the Terms of Use.</span> <a href="#terms" aria-label="Terms of Use">↗</a></span></label>
+      <button type="button" class="ob" id="ob" data-t="of_go" disabled>Continue</button>
+    <div class="thx" id="thx" data-t="of_thx">Thanks! Step-by-step help opens soon.</div>
+    <p class="free" data-t="of_free">Applying on the official sites is always free. Paying for help is optional.</p>
+  </div>
+</div></section>
+</main>
+
+<style>
+.legal{display:none;border-top:1px solid var(--line)}
+.legal:target{display:block}
+.legal .wrap{max-width:780px}
+.legal h2{font-size:clamp(28px,3.4vw,38px);line-height:1.1;margin:0 0 6px;font-weight:900}
+.legal h3{font-size:18px;margin:26px 0 6px;font-weight:900}
+.legal p,.legal li{font-size:16px}
+.legal .meta{color:var(--mute);font-size:14px}
+.legal table{border-collapse:collapse;width:100%;font-size:15px}
+.legal th,.legal td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.legal .back{display:inline-flex;min-height:44px;align-items:center;font-weight:800}
+.flinks{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.flinks a{font-weight:800;min-height:44px;display:inline-flex;align-items:center}
+</style>
+<section class="band legal" id="terms" lang="en"><div class="wrap">
+<h2>Terms of Use</h2>
+<p class="meta">Effective date: [date of launch] · Operated by [Company name], LLC, an Oklahoma limited liability company · Draft pending attorney review</p>
+<h3>1. Agreement</h3><p>By using KidStep Funds at kidstepfunds.com (the "Service"), including the eligibility checker and any paid plan, you agree to these Terms and our Privacy Policy. If you do not agree, do not use the Service.</p>
+<h3>2. Who we are</h3><p>KidStep Funds is an independent, private service. <b>We are not a government agency.</b> We are not affiliated with, endorsed by or acting for the IRS, the U.S. Treasury, the State of Oklahoma or any of its agencies, any 529 plan or its manager, or any foundation or company that funds a program we describe.</p>
+<h3>3. What the Service is not</h3><ul><li>It is not investment, financial, tax or legal advice, and we are not a registered investment adviser, broker-dealer, municipal advisor, tax preparer or law firm.</li><li>It is not a recommendation to open, fund or choose any account, plan or investment.</li><li>It is not an application to any program. You apply on each official website, where joining is free.</li><li>We never hold, move or invest your money, or open accounts in your name.</li></ul>
+<h3>4. Who may use it</h3><p>You must be 18 or older and a parent, legal guardian or other adult acting for a child's family. Children may not use the Service.</p>
+<h3>5. Results are estimates</h3><p>Results and amounts are estimates based on your answers and on program rules as of the date shown. Rules, amounts, deadlines and funding change. <b>We do not guarantee that your child qualifies, will receive any amount, or will be approved.</b> The official program decides. Always confirm on the official website.</p>
+<h3>6. Other websites</h3><p>We link to official and third-party sites we do not control and are not responsible for their content, decisions, fees or privacy practices.</p>
+<h3>7. Optional paid help (success fee)</h3><p>The eligibility checker, document checklist and official links are free. After your documents are ready, you may choose step-by-step help with the funds you selected: a guide for each fund in your language, your own document checklist, deadline and status reminders until approval, and help by message if an application gets stuck. The fee is a one-time <b>success fee of $39 per family</b>. You agree to it before we start, by checking a box. When at least one fund you chose approves your child or opens your child's account, we confirm it with you and send you one bill for $39. If no fund approves your child, you pay nothing. You may choose to pay more than $39 as a voluntary thank-you; extra amounts are optional and never required. There is no subscription. Ask within 30 days of paying for a full refund. Payments are handled by a payment processor; we never store your full card number. Paid help does not buy access to any program and does not guarantee eligibility, approval or payment. You can always apply free on the official sites.</p>
+<h3>8. Your responsibilities</h3><ul><li>Give true answers, only for children you are responsible for or helping with permission.</li><li><b>Never enter a Social Security number, bank or card number, or password into the Service.</b> We never ask for them.</li><li>Do not copy, scrape, resell, overload or misuse the Service.</li></ul>
+<h3>9. Messages</h3><p>If you turn on alerts, we may email or text you about deadlines and your account. Texts need your consent; message and data rates may apply; reply STOP to end them. We never contact you claiming to be a government agency.</p>
+<h3>10. Our content</h3><p>The Service's design, text and software belong to us or our licensors. Program names belong to their owners and are used only to identify those programs.</p>
+<h3>11. Disclaimer</h3><p>THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE". TO THE FULLEST EXTENT THE LAW ALLOWS, WE DISCLAIM ALL WARRANTIES, INCLUDING ACCURACY, COMPLETENESS, MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.</p>
+<h3>12. Limit of liability</h3><p>TO THE FULLEST EXTENT THE LAW ALLOWS, WE ARE NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST BENEFITS, DEPOSITS, TAX CREDITS, SCHOLARSHIPS, INVESTMENT RETURNS OR MISSED DEADLINES. OUR TOTAL LIABILITY IS LIMITED TO THE GREATER OF WHAT YOU PAID US IN THE 12 MONTHS BEFORE THE CLAIM, OR $100. These limits do not apply to harm caused by our gross negligence, fraud or willful misconduct, or where the law does not allow them.</p>
+<h3>13. Indemnity</h3><p>You agree to cover our reasonable costs, including attorney fees, from claims caused by your misuse of the Service or breach of these Terms.</p>
+<h3>14. Oklahoma law and disputes</h3><p>These Terms are governed by Oklahoma law. Before filing a claim, email us and allow 30 days to resolve it informally. Lawsuits must be brought in the state or federal courts in Oklahoma County, Oklahoma; either side may use small claims court instead.</p>
+<h3>15. Changes and ending use</h3><p>We may update these Terms and will email account holders at least 30 days before material changes. You may stop using the Service at any time; we may suspend access for misuse.</p>
+<h3>16. Languages and general terms</h3><p>If a translation differs from the English version, English controls. If any part is unenforceable, the rest stays in effect. These Terms and the Privacy Policy are the whole agreement.</p>
+<h3>17. Contact</h3><p>[Company name], LLC, [mailing address], Oklahoma City, Oklahoma · [contact email]</p>
+<a class="back" href="#res">← Back to the checker</a>
+</div></section>
+<section class="band legal" id="privacy" lang="en"><div class="wrap">
+<h2>Privacy Policy</h2>
+<p class="meta">Effective date: [date of launch] · [Company name], LLC, Oklahoma City, Oklahoma · Draft pending attorney review</p>
+<h3>1. The short version</h3><ul><li>We collect as little as we can.</li><li><b>We never ask for or store a Social Security number, bank account or card number.</b></li><li><b>We do not sell your information</b> or use it for targeted advertising.</li><li>You can see, correct or delete your information at any time.</li></ul>
+<h3>2. What we collect</h3><div class="scroll"><table><thead><tr><th>Information</th><th>When</th><th>Why</th></tr></thead><tbody>
+<tr><td>Eligibility answers (birth year, citizen with SSN yes/no, state, income, number of children, school, grade)</td><td>Free checker</td><td>To show matching programs. Saved only in your own browser, not sent to us</td></tr>
+<tr><td>Name, email, optional phone, password</td><td>Account or paid plan</td><td>To run your account, receipts and alerts you choose</td></tr>
+<tr><td>Payment details</td><td>When you pay</td><td>Handled by our payment processor; we see only confirmation, card type and last four digits</td></tr>
+<tr><td>Basic usage data: pages visited, language, which official links are clicked, device type, approximate country</td><td>When you visit</td><td>To count visits and improve the Service. No cookies; your answers are never sent; IP addresses are not stored</td></tr>
+</tbody></table></div>
+<h3>3. What we never collect</h3><p>Social Security numbers, bank or card numbers, logins for any program, immigration documents, health information or school records. If you send any by mistake, we delete them.</p>
+<h3>4. How we use it</h3><p>To show results, run features you use, prefill your own forms, send alerts you turned on, process payments, prevent fraud, improve the Service with de-identified statistics, and follow the law. We do not build advertising profiles.</p>
+<h3>5. Who we share with</h3><p>Only service providers that help run the Service (hosting, payments, email and text delivery, support) under contracts that protect your data; authorities when the law requires; and a buyer or successor who must keep these promises. We do not sell personal information or share it with programs, plan managers, brokers or advertisers.</p>
+<h3>6. Children</h3><p>The Service is for adults. We do not knowingly collect personal information from children under 13 and delete it if we learn we have. Parents may ask us to review or delete anything about their child.</p>
+<h3>7. Cookies and browser storage</h3><p>The free checker saves your answers and language in your own browser so they are there next time; you can clear them in your browser settings. Accounts use a necessary sign-in cookie. No advertising cookies.</p>
+<h3>8. Security and retention</h3><p>We use encryption in transit and at rest, limited access and reputable providers, and will notify you of a breach as the law requires. Account data is deleted within 90 days of closing an account; payment records are kept as tax law requires, usually up to 7 years.</p>
+<h3>9. Your rights</h3><p>You can ask to see, copy, correct or delete your information, and stop alerts at any time (unsubscribe link or reply STOP). Email [privacy email]; we answer within 45 days and never charge or penalize you for asking. If we decline, we explain how to appeal, and you may contact the Oklahoma Attorney General. Oklahoma's consumer data privacy law (SB 546) takes effect January 1, 2027; we give these rights to every user now.</p>
+<h3>10. Changes and contact</h3><p>We post updates here with a new effective date and email account holders about material changes. Contact: [Company name], LLC, [mailing address], Oklahoma City, Oklahoma · [privacy email]</p>
+<a class="back" href="#res">← Back to the checker</a>
+</div></section>
+
+<style>
+.foot{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.foot p{margin:0 0 8px;max-width:90ch}
+</style>
+<footer class="band foot"><div class="wrap">
+  <div class="flinks"><a href="#terms" data-t="terms">Terms of Use</a><a href="#privacy" data-t="privacy">Privacy Policy</a></div>
+  <p data-t="f1">KidStep Funds is an independent guide, not affiliated with the IRS, the U.S. Treasury, the State of Oklahoma or any plan manager.</p>
+  <p data-t="f2">General information only, not investment, tax or legal advice. Rules shown as of December 2026; always confirm on the official site.</p>
+  <p data-t="f3">We never ask for your child's Social Security number. Enter it only on official government or plan websites.</p>
+</div></footer>
+
+<div class="sticky" id="sticky"><span data-t="tot_short">Up to</span> <b id="stot"></b><a href="#res" data-t="see">See matches ↓</a></div>
+
+<script>
+{
+const T={
+en:{of_p3:"We guide you through all {n} applications, step by step. Success fee: $39, paid only after a program approves your child. Nothing to pay if none are approved.",of_agree:"I agree to the $39 success fee and the Terms of Use.",of_go:"Continue",ck_h:"Check your documents",ck_p:"Tick what you already have for the programs above. Nothing is uploaded or sent.",ck_n:"{a} of {b} ready",ck_for:"Needed for: {p}",of_h:"You're ready to apply",of_p:"Apply free on each official site using the links above. Or let us guide you through all {n} applications, step by step, for one payment of $39.",of_btn:"Get step-by-step help for $39",of_thx:"Thanks! Step-by-step help opens soon.",of_free:"Applying on the official sites is always free. Paying for help is optional.",d_ssn:"Child's Social Security card",d_bc:"Child's birth certificate",d_pid:"Your photo ID",d_pssn:"Your Social Security number or ITIN",d_bank:"Your bank account details, to add money",d_addr:"Proof of Oklahoma address, such as a utility bill or lease",d_tax:"Your latest tax return, to show income",d_school:"Your child's school name and grade",d_tuit:"Private school tuition bill",d_hsr:"Receipts for homeschool costs",d_tacct:"Your child's Trump Account details",f1:"KidStep Funds is an independent guide, not affiliated with the IRS, the U.S. Treasury, the State of Oklahoma or any plan manager.",terms:"Terms of Use",privacy:"Privacy Policy",st_big:"Only 5 in 100",st_txt:"Oklahoma children had money in an Oklahoma 529 college savings account by age 17.",st_src:"Source: Washington University SEED for Oklahoma Kids study, children born in 2007",notgov:"Independent guide · not a government website",sample:"Example answers shown. Change them to match your child.",q_by:"Child's birth year",q_ssn:"U.S. citizen with a Social Security number?",q_ok:"Live in Oklahoma?",q_inc:"Household income per year, before tax",q_kids:"Children in the household",q_school:"School now",s_none:"Not in school yet",s_pub:"Public school",s_priv:"Private school",s_home:"Homeschool",q_grade:"Grade",yes:"Yes",no:"No",reset:"Start over with the example",tot_lbl:"Free money your child may get",tot_short:"Up to",upto:"up to",see:"See matches ↓",plus:"+ free public college tuition through Oklahoma's Promise",cnt1:"1 program",cntn:"{n} programs",plans_h:"Want help with the paperwork?",plans_p:"Every program above is free to join on its own website. Paid help is optional and opens once our company is registered.",p0:"Free",p0per:"always",p0a:"Eligibility check for every program",p0b:"Plain-language guides",p0c:"Direct links to official sign-up pages",p0btn:"Use it now",p1per:"one time, per child",p1a:"Forms prefilled from your answers",p1b:"Document checklist",p1c:"Application tracker",p2per:"per year, all children",p2a:"Every child in one dashboard",p2b:"Deadline and deposit alerts",p2c:"Yearly eligibility re-check",soon:"Coming soon",f2:"General information only, not investment, tax or legal advice. Rules shown as of December 2026; always confirm on the official site.",f3:"We never ask for your child's Social Security number. Enter it only on official government or plan websites.",apply:"Apply free on the official site",open:"Open now",soonst:"Not open yet",later:"Later",grK:"Kindergarten",gr:"Grade {g}",expected:"expected",yr:"/yr",savings:"Tax-free savings",tuition:"Free tuition",none:"Answer the questions to see matches.",
+h1:"Your child may already have free money waiting",h1b:"Find out in 2 minutes.",lead:"You work hard for your kids. Now let the money already set aside for them start working too. Answer six questions, see every program your child qualifies for, and sign up free on the official sites.",cta:"Is your child in? Check free",tk1:"$1,000 is waiting for babies born 2025–2028. Is your child signed up?",tk2:"95 out of 100 Oklahoma kids had no 529 savings by age 17. Give yours a head start.",tk3:"Free money for your child's future. Free to check. Free to join.",tk4:"If your child isn't in yet, check for free today.",tk5:"Two minutes today, a head start for life.",tk6:"Every child deserves a head start. Most families just don't know it's there.",tk7:"Don't leave your child's money on the table.",tk8:"Free to check, free to join, and it's your child's.",tk9:"Many families in our community don't know about these programs. Share this with one parent today.",prev:"Previous message",next:"Next message",n_t1000:"Trump Account + $1,000",w_t1000:"Born 2025–2028, a U.S. citizen with an SSN: the Treasury deposits $1,000 once. Family and employers can add up to $5,000 a year.",
+n_tacct:"Trump Account",w_tacct:"Any child under 18 with an SSN can have one. This birth year gets no $1,000, but other deposits can still come in.",
+n_dell:"Dell gift",w_dell:"Age 10 or under, born before 2025, in a ZIP code with median income under $150,000. Paid into the child's Trump Account.",
+n_okst:"Oklahoma top-up",w_okst:"One-time state deposit for about 50,000 Oklahoma children who already have a Trump Account. Rules and the application are still being finalized.",
+n_529:"Oklahoma 529 savings",w_529:"Tax-free savings for school, open to every family from $25. Oklahoma taxpayers can deduct up to $10,000 a year ($20,000 filing jointly).",
+n_prom:"Oklahoma's Promise",w_promNow:"Free public college tuition. Enroll in grades 8–11 (seniors until Dec 31). Family income limit is about ${lim} for {k}; a second check of $100,000 applies in college.",w_promLater:"Free public college tuition. Your child can enroll in 8th grade, around {y}. Family income limit is about ${lim} for {k}.",kidsW:"{k} children",kid1:"1–2 children",
+n_pctc:"Parental Choice Tax Credit",w_pctcP:"Refundable tax credit for private school tuition and fees, up to ${a} a year at your income.",w_pctcH:"Refundable tax credit for homeschool costs, up to $1,000 a year."},
+es:{of_p3:"Le guiamos paso a paso en las {n} solicitudes. Tarifa por éxito: $39, solo después de que un programa apruebe a su hijo. Si no aprueban ninguno, no paga nada.",of_agree:"Acepto la tarifa por éxito de $39 y los Términos de uso.",of_go:"Continuar",ck_h:"Revise sus documentos",ck_p:"Marque lo que ya tiene para los programas de arriba. No se sube ni se envía nada.",ck_n:"{a} de {b} listos",ck_for:"Para: {p}",of_h:"Ya puede presentar su solicitud",of_p:"Inscríbase gratis en cada sitio oficial con los enlaces de arriba. O deje que le guiemos paso a paso en las {n} solicitudes, con un solo pago de $39.",of_btn:"Obtener ayuda paso a paso por $39",of_thx:"¡Gracias! La ayuda paso a paso abrirá pronto.",of_free:"Inscribirse en los sitios oficiales siempre es gratis. Pagar por ayuda es opcional.",d_ssn:"Tarjeta de Seguro Social del niño",d_bc:"Acta de nacimiento del niño",d_pid:"Su identificación con foto",d_pssn:"Su número de Seguro Social o ITIN",d_bank:"Datos de su cuenta bancaria, para agregar dinero",d_addr:"Comprobante de domicilio en Oklahoma, como un recibo de servicios o contrato de renta",d_tax:"Su declaración de impuestos más reciente, para mostrar ingresos",d_school:"Nombre de la escuela y grado de su hijo",d_tuit:"Factura de matrícula de la escuela privada",d_hsr:"Recibos de gastos de educación en casa",d_tacct:"Datos de la Cuenta Trump de su hijo",f1:"KidStep Funds es una guía independiente, sin relación con el IRS, el Tesoro de EE. UU., el Estado de Oklahoma ni ningún administrador de planes.",terms:"Términos de uso",privacy:"Política de privacidad",st_big:"Solo 5 de cada 100",st_txt:"niños de Oklahoma tenían dinero en una cuenta de ahorro universitario Oklahoma 529 a los 17 años.",st_src:"Fuente: estudio SEED for Oklahoma Kids de Washington University, niños nacidos en 2007",notgov:"Guía independiente · no es un sitio del gobierno",sample:"Se muestran respuestas de ejemplo. Cámbielas según su hijo.",q_by:"Año de nacimiento del niño",q_ssn:"¿Ciudadano de EE. UU. con número de Seguro Social?",q_ok:"¿Vive en Oklahoma?",q_inc:"Ingreso familiar por año, antes de impuestos",q_kids:"Niños en el hogar",q_school:"Escuela actual",s_none:"Aún no va a la escuela",s_pub:"Escuela pública",s_priv:"Escuela privada",s_home:"Educación en casa",q_grade:"Grado",yes:"Sí",no:"No",reset:"Volver al ejemplo",tot_lbl:"Dinero gratis que su hijo podría recibir",tot_short:"Hasta",upto:"hasta",see:"Ver programas ↓",plus:"+ matrícula universitaria pública gratis con Oklahoma's Promise",cnt1:"1 programa",cntn:"{n} programas",plans_h:"¿Quiere ayuda con los trámites?",plans_p:"Cada programa es gratis en su propio sitio web. La ayuda pagada es opcional y abrirá cuando nuestra empresa esté registrada.",p0:"Gratis",p0per:"siempre",p0a:"Revisión de elegibilidad para cada programa",p0b:"Guías en lenguaje sencillo",p0c:"Enlaces directos a las páginas oficiales",p0btn:"Usar ahora",p1per:"un solo pago, por niño",p1a:"Formularios llenados con sus respuestas",p1b:"Lista de documentos",p1c:"Seguimiento de solicitudes",p2per:"por año, todos los niños",p2a:"Todos sus hijos en un solo panel",p2b:"Alertas de fechas límite y depósitos",p2c:"Revisión anual de elegibilidad",soon:"Muy pronto",f2:"Solo información general, no es asesoría de inversión, impuestos ni legal. Reglas vigentes a diciembre de 2026; confirme siempre en el sitio oficial.",f3:"Nunca le pedimos el número de Seguro Social de su hijo. Escríbalo solo en sitios oficiales del gobierno o del plan.",apply:"Inscríbase gratis en el sitio oficial",open:"Abierto",soonst:"Aún no abre",later:"Más adelante",grK:"Kínder",gr:"Grado {g}",expected:"esperado",yr:"/año",savings:"Ahorro libre de impuestos",tuition:"Matrícula gratis",none:"Responda las preguntas para ver los programas.",
+h1:"Su hijo podría tener dinero gratis esperándolo",h1b:"Descúbralo en 2 minutos.",lead:"Usted trabaja duro por sus hijos. Ahora deje que el dinero ya reservado para ellos también trabaje. Responda seis preguntas, vea cada programa para el que su hijo califica e inscríbase gratis en los sitios oficiales.",cta:"¿Su hijo ya está inscrito? Revise gratis",tk1:"Hay $1,000 esperando a los bebés nacidos en 2025–2028. ¿Ya inscribió a su hijo?",tk2:"95 de cada 100 niños de Oklahoma no tenían ahorro 529 a los 17 años. Dele ventaja al suyo.",tk3:"Dinero gratis para el futuro de su hijo. Gratis revisar. Gratis inscribirse.",tk4:"Si su hijo aún no está inscrito, revise gratis hoy.",tk5:"Dos minutos hoy, una ventaja para toda la vida.",tk6:"Todo niño merece una ventaja. La mayoría de las familias no sabe que existe.",tk7:"No deje sobre la mesa el dinero de su hijo.",tk8:"Gratis revisar, gratis inscribirse, y es de su hijo.",tk9:"Muchas familias de nuestra comunidad no conocen estos programas. Compártalo hoy con un padre o una madre.",prev:"Mensaje anterior",next:"Mensaje siguiente",n_t1000:"Cuenta Trump + $1,000",w_t1000:"Nacido en 2025–2028, ciudadano de EE. UU. con SSN: el Tesoro deposita $1,000 una vez. La familia y los empleadores pueden agregar hasta $5,000 al año.",
+n_tacct:"Cuenta Trump",w_tacct:"Cualquier niño menor de 18 años con SSN puede tener una. Este año de nacimiento no recibe los $1,000, pero puede recibir otros depósitos.",
+n_dell:"Regalo Dell",w_dell:"10 años o menos, nacido antes de 2025, en un código postal con ingreso medio menor de $150,000. Se deposita en la Cuenta Trump del niño.",
+n_okst:"Aporte de Oklahoma",w_okst:"Depósito único del estado para unos 50,000 niños de Oklahoma que ya tienen Cuenta Trump. Las reglas y la solicitud aún se están definiendo.",
+n_529:"Ahorro Oklahoma 529",w_529:"Ahorro libre de impuestos para la escuela, para toda familia desde $25. Los contribuyentes de Oklahoma pueden deducir hasta $10,000 al año ($20,000 en declaración conjunta).",
+n_prom:"Oklahoma's Promise",w_promNow:"Matrícula gratis en universidades públicas. Inscríbase en los grados 8–11 (12.º grado hasta el 31 de diciembre). Límite de ingreso familiar de unos ${lim} para {k}; en la universidad hay una segunda revisión de $100,000.",w_promLater:"Matrícula gratis en universidades públicas. Su hijo puede inscribirse en 8.º grado, alrededor de {y}. Límite de ingreso familiar de unos ${lim} para {k}.",kidsW:"{k} niños",kid1:"1–2 niños",
+n_pctc:"Crédito Fiscal Parental Choice",w_pctcP:"Crédito fiscal reembolsable para matrícula y cuotas de escuela privada, hasta ${a} al año según su ingreso.",w_pctcH:"Crédito fiscal reembolsable para gastos de educación en casa, hasta $1,000 al año."},
+zh:{of_p3:"我们一步步指导您完成全部{n}项申请。成功费：$39，只有在项目批准您的孩子后才付款。如未获批准，无需付费。",of_agree:"我同意$39成功费和使用条款。",of_go:"继续",ck_h:"检查您的文件",ck_p:"勾选您已为上述项目备好的文件。不会上传或发送任何内容。",ck_n:"已备好 {a}/{b}",ck_for:"用于：{p}",of_h:"您已准备好申请",of_p:"请通过上方链接在各官方网站免费申请。或者由我们一步步指导您完成全部 {n} 项申请，一次性付费 $39。",of_btn:"获取分步指导（$39）",of_thx:"谢谢！分步指导即将开放。",of_free:"在官方网站申请始终免费。付费帮助为可选服务。",d_ssn:"孩子的社会安全卡",d_bc:"孩子的出生证明",d_pid:"您的带照片身份证件",d_pssn:"您的社会安全号码或ITIN",d_bank:"您的银行账户信息，用于存款",d_addr:"俄克拉何马州住址证明，如水电账单或租约",d_tax:"您最近的报税表，用于证明收入",d_school:"孩子的学校名称和年级",d_tuit:"私立学校学费账单",d_hsr:"在家教育费用收据",d_tacct:"孩子的 Trump 账户信息",f1:"KidStep Funds 是独立指南，与美国国税局（IRS）、美国财政部、俄克拉何马州政府或任何计划管理机构无关。",terms:"使用条款",privacy:"隐私政策",st_big:"每100人中只有5人",st_txt:"俄克拉何马州儿童在17岁时有 Oklahoma 529 大学储蓄账户存款。",st_src:"来源：华盛顿大学 SEED for Oklahoma Kids 研究，2007年出生的儿童",notgov:"独立指南 · 非政府网站",sample:"以下为示例答案，请根据您的孩子修改。",q_by:"孩子出生年份",q_ssn:"是美国公民并有社会安全号码（SSN）吗？",q_ok:"住在俄克拉何马州吗？",q_inc:"家庭年收入（税前）",q_kids:"家中孩子人数",q_school:"目前上学情况",s_none:"尚未上学",s_pub:"公立学校",s_priv:"私立学校",s_home:"在家教育",q_grade:"年级",yes:"是",no:"否",reset:"恢复示例",tot_lbl:"您的孩子可能获得的免费资金",tot_short:"最高",upto:"最高",see:"查看项目 ↓",plus:"+ 通过 Oklahoma's Promise 免公立大学学费",cnt1:"1个项目",cntn:"{n}个项目",plans_h:"需要帮忙办理文件吗？",plans_p:"以上每个项目都可在其官网免费参加。付费帮助为可选服务，将在公司注册后开放。",p0:"免费",p0per:"永久",p0a:"所有项目的资格检查",p0b:"通俗易懂的指南",p0c:"官方申请页面直达链接",p0btn:"立即使用",p1per:"一次性，每个孩子",p1a:"根据您的回答预填表格",p1b:"文件清单",p1c:"申请进度跟踪",p2per:"每年，所有孩子",p2a:"所有孩子集中在一个面板",p2b:"截止日期和到账提醒",p2c:"每年重新检查资格",soon:"即将推出",f2:"仅为一般信息，不构成投资、税务或法律建议。规则截至2026年12月；请务必在官方网站确认。",f3:"我们从不索要您孩子的社会安全号码。请只在政府或计划的官方网站上填写。",apply:"在官方网站免费申请",open:"已开放",soonst:"尚未开放",later:"以后",grK:"幼儿园",gr:"{g}年级",expected:"预产",yr:"/年",savings:"免税储蓄",tuition:"免学费",none:"回答问题即可查看项目。",
+h1:"您的孩子可能已有免费资金在等待",h1b:"2分钟即可查清。",lead:"您为孩子辛勤付出。现在，让已为他们准备好的资金也开始发挥作用。回答六个问题，查看孩子符合条件的所有项目，并在官方网站免费报名。",cta:"孩子加入了吗？免费查询",tk1:"2025–2028年出生的宝宝有$1,000在等待。您的孩子报名了吗？",tk2:"每100名俄克拉何马州孩子中有95名到17岁时没有529储蓄。让您的孩子领先一步。",tk3:"为孩子的未来准备的免费资金。免费查询，免费加入。",tk4:"如果您的孩子还没加入，今天就免费查询。",tk5:"今天花两分钟，给孩子一生的起步优势。",tk6:"每个孩子都值得一个好的开始。大多数家庭只是不知道有这些机会。",tk7:"别让孩子的钱白白错过。",tk8:"免费查询，免费加入，钱归您的孩子。",tk9:"我们社区的许多家庭还不知道这些项目。今天就分享给一位家长吧。",prev:"上一条",next:"下一条",n_t1000:"Trump 账户 + $1,000",w_t1000:"2025–2028年出生、有SSN的美国公民：财政部一次性存入$1,000。家人和雇主每年最多可再存入$5,000。",
+n_tacct:"Trump 账户",w_tacct:"18岁以下、有SSN的孩子都可以开设。该出生年份不享有$1,000，但仍可接受其他存款。",
+n_dell:"Dell 赠款",w_dell:"10岁及以下、2025年前出生、居住在收入中位数低于$150,000的邮政编码地区。存入孩子的 Trump 账户。",
+n_okst:"俄克拉何马州补助",w_okst:"州政府一次性存款，面向约50,000名已有 Trump 账户的俄克拉何马州儿童。规则和申请仍在制定中。",
+n_529:"Oklahoma 529 储蓄",w_529:"免税教育储蓄，所有家庭最低$25即可开户。俄克拉何马州纳税人每年最多可抵扣$10,000（联合申报$20,000）。",
+n_prom:"Oklahoma's Promise",w_promNow:"免公立大学学费。须在8–11年级报名（12年级截至12月31日）。{k}家庭收入上限约${lim}；上大学时还有$100,000的第二次收入审核。",w_promLater:"免公立大学学费。您的孩子可在8年级报名，约在{y}年。{k}家庭收入上限约${lim}。",kidsW:"{k}个孩子的",kid1:"1–2个孩子的",
+n_pctc:"Parental Choice 税收抵免",w_pctcP:"可退还的税收抵免，用于私立学校学费和杂费，按您的收入每年最高${a}。",w_pctcH:"可退还的税收抵免，用于在家教育费用，每年最高$1,000。"},
+vi:{of_p3:"Chúng tôi hướng dẫn từng bước cho cả {n} hồ sơ. Phí thành công: $39, chỉ trả sau khi một chương trình chấp thuận cho con bạn. Không được chấp thuận thì không phải trả.",of_agree:"Tôi đồng ý với phí thành công $39 và Điều khoản sử dụng.",of_go:"Tiếp tục",ck_h:"Kiểm tra giấy tờ của bạn",ck_p:"Đánh dấu những gì bạn đã có cho các chương trình ở trên. Không có gì được tải lên hay gửi đi.",ck_n:"Đã có {a}/{b}",ck_for:"Dùng cho: {p}",of_h:"Bạn đã sẵn sàng đăng ký",of_p:"Đăng ký miễn phí trên từng trang chính thức qua các đường dẫn ở trên. Hoặc để chúng tôi hướng dẫn từng bước cho cả {n} hồ sơ, chỉ một lần trả $39.",of_btn:"Nhận hướng dẫn từng bước với $39",of_thx:"Cảm ơn! Hướng dẫn từng bước sắp ra mắt.",of_free:"Đăng ký trên trang chính thức luôn miễn phí. Trả phí để được giúp là tùy chọn.",d_ssn:"Thẻ An sinh Xã hội của con",d_bc:"Giấy khai sinh của con",d_pid:"Giấy tờ tùy thân có ảnh của bạn",d_pssn:"Số An sinh Xã hội hoặc ITIN của bạn",d_bank:"Thông tin tài khoản ngân hàng của bạn, để nạp tiền",d_addr:"Giấy tờ chứng minh địa chỉ ở Oklahoma, như hóa đơn điện nước hoặc hợp đồng thuê nhà",d_tax:"Tờ khai thuế gần nhất, để chứng minh thu nhập",d_school:"Tên trường và lớp của con",d_tuit:"Hóa đơn học phí trường tư",d_hsr:"Biên lai chi phí học tại nhà",d_tacct:"Thông tin Tài khoản Trump của con",f1:"KidStep Funds là hướng dẫn độc lập, không liên kết với IRS, Bộ Tài chính Hoa Kỳ, Tiểu bang Oklahoma hay bất kỳ đơn vị quản lý chương trình nào.",terms:"Điều khoản sử dụng",privacy:"Chính sách quyền riêng tư",st_big:"Chỉ 5 trên 100",st_txt:"trẻ em Oklahoma có tiền trong tài khoản tiết kiệm đại học Oklahoma 529 khi 17 tuổi.",st_src:"Nguồn: nghiên cứu SEED for Oklahoma Kids của Đại học Washington, trẻ sinh năm 2007",notgov:"Hướng dẫn độc lập · không phải trang web chính phủ",sample:"Đang hiển thị câu trả lời mẫu. Hãy sửa cho đúng với con bạn.",q_by:"Năm sinh của con",q_ssn:"Là công dân Hoa Kỳ và có số An sinh Xã hội?",q_ok:"Sống ở Oklahoma?",q_inc:"Thu nhập gia đình mỗi năm, trước thuế",q_kids:"Số trẻ trong gia đình",q_school:"Hiện đang học",s_none:"Chưa đi học",s_pub:"Trường công",s_priv:"Trường tư",s_home:"Học tại nhà",q_grade:"Lớp",yes:"Có",no:"Không",reset:"Quay lại ví dụ",tot_lbl:"Tiền miễn phí con bạn có thể nhận",tot_short:"Tối đa",upto:"tối đa",see:"Xem chương trình ↓",plus:"+ miễn học phí đại học công lập qua Oklahoma's Promise",cnt1:"1 chương trình",cntn:"{n} chương trình",plans_h:"Cần giúp làm giấy tờ?",plans_p:"Mọi chương trình trên đều miễn phí khi đăng ký trên trang web riêng của họ. Dịch vụ trả phí là tùy chọn và sẽ mở khi công ty chúng tôi đăng ký xong.",p0:"Miễn phí",p0per:"luôn luôn",p0a:"Kiểm tra điều kiện cho mọi chương trình",p0b:"Hướng dẫn dễ hiểu",p0c:"Đường dẫn trực tiếp đến trang đăng ký chính thức",p0btn:"Dùng ngay",p1per:"trả một lần, mỗi trẻ",p1a:"Biểu mẫu điền sẵn từ câu trả lời",p1b:"Danh sách giấy tờ",p1c:"Theo dõi hồ sơ",p2per:"mỗi năm, tất cả các con",p2a:"Tất cả các con trên một bảng",p2b:"Nhắc hạn chót và tiền vào tài khoản",p2c:"Kiểm tra lại điều kiện mỗi năm",soon:"Sắp ra mắt",f2:"Chỉ là thông tin chung, không phải tư vấn đầu tư, thuế hay pháp lý. Quy định tính đến tháng 12 năm 2026; hãy luôn xác nhận trên trang chính thức.",f3:"Chúng tôi không bao giờ hỏi số An sinh Xã hội của con bạn. Chỉ nhập số này trên trang web chính thức của chính phủ hoặc chương trình.",apply:"Đăng ký miễn phí trên trang chính thức",open:"Đang mở",soonst:"Chưa mở",later:"Sau này",grK:"Mẫu giáo",gr:"Lớp {g}",expected:"dự sinh",yr:"/năm",savings:"Tiết kiệm miễn thuế",tuition:"Miễn học phí",none:"Trả lời câu hỏi để xem chương trình.",
+h1:"Con bạn có thể đang có tiền miễn phí chờ sẵn",h1b:"Biết ngay trong 2 phút.",lead:"Bạn làm việc vất vả vì con. Giờ hãy để khoản tiền đã dành sẵn cho con cũng làm việc. Trả lời sáu câu hỏi, xem mọi chương trình con bạn đủ điều kiện, và đăng ký miễn phí trên trang chính thức.",cta:"Con bạn đã tham gia chưa? Kiểm tra miễn phí",tk1:"$1,000 đang chờ các bé sinh năm 2025–2028. Con bạn đã đăng ký chưa?",tk2:"95 trên 100 trẻ Oklahoma không có tiền tiết kiệm 529 khi 17 tuổi. Hãy giúp con bạn đi trước một bước.",tk3:"Tiền miễn phí cho tương lai của con. Kiểm tra miễn phí. Tham gia miễn phí.",tk4:"Nếu con bạn chưa tham gia, hãy kiểm tra miễn phí ngay hôm nay.",tk5:"Hai phút hôm nay, một khởi đầu tốt cho cả đời.",tk6:"Mọi trẻ em đều xứng đáng có một khởi đầu tốt. Chỉ là nhiều gia đình chưa biết.",tk7:"Đừng bỏ lỡ khoản tiền dành cho con bạn.",tk8:"Kiểm tra miễn phí, tham gia miễn phí, và tiền là của con bạn.",tk9:"Nhiều gia đình trong cộng đồng chúng ta chưa biết về các chương trình này. Hãy chia sẻ với một phụ huynh hôm nay.",prev:"Tin trước",next:"Tin sau",n_t1000:"Tài khoản Trump + $1,000",w_t1000:"Sinh năm 2025–2028, công dân Hoa Kỳ có SSN: Bộ Tài chính gửi $1,000 một lần. Gia đình và chủ lao động có thể góp thêm tối đa $5,000 mỗi năm.",
+n_tacct:"Tài khoản Trump",w_tacct:"Trẻ dưới 18 tuổi có SSN đều có thể mở. Năm sinh này không được $1,000, nhưng vẫn nhận được các khoản gửi khác.",
+n_dell:"Quà tặng Dell",w_dell:"Từ 10 tuổi trở xuống, sinh trước năm 2025, sống ở mã ZIP có thu nhập trung vị dưới $150,000. Tiền được gửi vào Tài khoản Trump của trẻ.",
+n_okst:"Khoản bổ sung của Oklahoma",w_okst:"Tiểu bang gửi một lần cho khoảng 50,000 trẻ Oklahoma đã có Tài khoản Trump. Quy định và đơn đăng ký vẫn đang được hoàn thiện.",
+n_529:"Tiết kiệm Oklahoma 529",w_529:"Tiết kiệm miễn thuế cho việc học, mọi gia đình đều mở được từ $25. Người đóng thuế Oklahoma được khấu trừ tối đa $10,000 mỗi năm ($20,000 nếu khai chung).",
+n_prom:"Oklahoma's Promise",w_promNow:"Miễn học phí đại học công lập. Đăng ký từ lớp 8–11 (lớp 12 đến hết 31 tháng 12). Giới hạn thu nhập gia đình khoảng ${lim} cho {k}; khi vào đại học có lần kiểm tra thứ hai ở mức $100,000.",w_promLater:"Miễn học phí đại học công lập. Con bạn có thể đăng ký từ lớp 8, khoảng năm {y}. Giới hạn thu nhập gia đình khoảng ${lim} cho {k}.",kidsW:"{k} con",kid1:"1–2 con",
+n_pctc:"Tín dụng thuế Parental Choice",w_pctcP:"Tín dụng thuế được hoàn lại cho học phí và lệ phí trường tư, tối đa ${a} mỗi năm theo thu nhập của bạn.",w_pctcH:"Tín dụng thuế được hoàn lại cho chi phí học tại nhà, tối đa $1,000 mỗi năm."},
+th:{of_p3:"เราแนะนำคุณทีละขั้นตอนสำหรับใบสมัครทั้งหมด {n} รายการ ค่าบริการเมื่อสำเร็จ: $39 จ่ายหลังจากโครงการอนุมัติให้ลูกของคุณแล้วเท่านั้น ถ้าไม่ได้รับอนุมัติ ไม่ต้องจ่าย",of_agree:"ฉันยอมรับค่าบริการเมื่อสำเร็จ $39 และข้อกำหนดการใช้งาน",of_go:"ดำเนินการต่อ",ck_h:"ตรวจเอกสารของคุณ",ck_p:"ทำเครื่องหมายสิ่งที่คุณมีแล้วสำหรับโครงการข้างต้น ไม่มีการอัปโหลดหรือส่งข้อมูลใด ๆ",ck_n:"พร้อมแล้ว {a} จาก {b}",ck_for:"ใช้สำหรับ: {p}",of_h:"คุณพร้อมสมัครแล้ว",of_p:"สมัครฟรีบนเว็บไซต์ทางการของแต่ละโครงการผ่านลิงก์ข้างต้น หรือให้เราแนะนำคุณทีละขั้นตอนสำหรับใบสมัครทั้งหมด {n} รายการ จ่ายครั้งเดียว $39",of_btn:"รับความช่วยเหลือทีละขั้นตอน $39",of_thx:"ขอบคุณ! ความช่วยเหลือทีละขั้นตอนจะเปิดเร็ว ๆ นี้",of_free:"การสมัครบนเว็บไซต์ทางการฟรีเสมอ การจ่ายเงินเพื่อขอความช่วยเหลือเป็นทางเลือก",d_ssn:"บัตรประกันสังคมของลูก",d_bc:"สูติบัตรของลูก",d_pid:"บัตรประจำตัวมีรูปถ่ายของคุณ",d_pssn:"หมายเลขประกันสังคมหรือ ITIN ของคุณ",d_bank:"ข้อมูลบัญชีธนาคารของคุณ สำหรับฝากเงิน",d_addr:"หลักฐานที่อยู่ในโอคลาโฮมา เช่น บิลค่าน้ำค่าไฟหรือสัญญาเช่า",d_tax:"แบบยื่นภาษีล่าสุดของคุณ เพื่อแสดงรายได้",d_school:"ชื่อโรงเรียนและชั้นเรียนของลูก",d_tuit:"ใบแจ้งค่าเล่าเรียนโรงเรียนเอกชน",d_hsr:"ใบเสร็จค่าใช้จ่ายการเรียนที่บ้าน",d_tacct:"ข้อมูลบัญชี Trump ของลูก",f1:"KidStep Funds เป็นคู่มืออิสระ ไม่เกี่ยวข้องกับ IRS กระทรวงการคลังสหรัฐฯ รัฐโอคลาโฮมา หรือผู้จัดการแผนใด ๆ",terms:"ข้อกำหนดการใช้งาน",privacy:"นโยบายความเป็นส่วนตัว",st_big:"เพียง 5 ใน 100",st_txt:"ของเด็กในโอคลาโฮมามีเงินในบัญชีออมเพื่อการศึกษา Oklahoma 529 เมื่ออายุ 17 ปี",st_src:"ที่มา: งานวิจัย SEED for Oklahoma Kids ของมหาวิทยาลัยวอชิงตัน เด็กที่เกิดปี 2007",notgov:"คู่มืออิสระ · ไม่ใช่เว็บไซต์ของรัฐบาล",sample:"นี่คือคำตอบตัวอย่าง โปรดแก้ไขให้ตรงกับลูกของคุณ",q_by:"ปีเกิดของลูก",q_ssn:"เป็นพลเมืองสหรัฐฯ และมีหมายเลขประกันสังคม (SSN) หรือไม่?",q_ok:"อาศัยอยู่ในรัฐโอคลาโฮมาหรือไม่?",q_inc:"รายได้ครอบครัวต่อปี (ก่อนหักภาษี)",q_kids:"จำนวนเด็กในครอบครัว",q_school:"การเรียนตอนนี้",s_none:"ยังไม่เข้าโรงเรียน",s_pub:"โรงเรียนรัฐ",s_priv:"โรงเรียนเอกชน",s_home:"เรียนที่บ้าน",q_grade:"ชั้นเรียน",yes:"ใช่",no:"ไม่ใช่",reset:"กลับไปใช้ตัวอย่าง",tot_lbl:"เงินฟรีที่ลูกของคุณอาจได้รับ",tot_short:"สูงสุด",upto:"สูงสุด",see:"ดูโครงการ ↓",plus:"+ เรียนมหาวิทยาลัยรัฐฟรีผ่าน Oklahoma's Promise",cnt1:"1 โครงการ",cntn:"{n} โครงการ",plans_h:"ต้องการความช่วยเหลือเรื่องเอกสารไหม?",plans_p:"ทุกโครงการข้างต้นสมัครได้ฟรีบนเว็บไซต์ของโครงการเอง บริการแบบเสียเงินเป็นทางเลือก และจะเปิดเมื่อบริษัทของเราจดทะเบียนแล้ว",p0:"ฟรี",p0per:"ตลอดไป",p0a:"ตรวจสอบสิทธิ์ทุกโครงการ",p0b:"คู่มือภาษาเข้าใจง่าย",p0c:"ลิงก์ตรงไปยังหน้าสมัครอย่างเป็นทางการ",p0btn:"ใช้เลย",p1per:"จ่ายครั้งเดียว ต่อเด็กหนึ่งคน",p1a:"กรอกแบบฟอร์มให้จากคำตอบของคุณ",p1b:"รายการเอกสาร",p1c:"ติดตามการสมัคร",p2per:"ต่อปี เด็กทุกคน",p2a:"เด็กทุกคนในหน้าเดียว",p2b:"แจ้งเตือนกำหนดเวลาและเงินเข้า",p2c:"ตรวจสอบสิทธิ์ใหม่ทุกปี",soon:"เร็ว ๆ นี้",f2:"เป็นข้อมูลทั่วไปเท่านั้น ไม่ใช่คำแนะนำด้านการลงทุน ภาษี หรือกฎหมาย ข้อกำหนด ณ เดือนธันวาคม 2026 โปรดตรวจสอบกับเว็บไซต์ทางการเสมอ",f3:"เราไม่เคยขอหมายเลขประกันสังคมของลูกคุณ กรอกหมายเลขนี้บนเว็บไซต์ทางการของรัฐบาลหรือของแผนเท่านั้น",apply:"สมัครฟรีบนเว็บไซต์ทางการ",open:"เปิดแล้ว",soonst:"ยังไม่เปิด",later:"ภายหลัง",grK:"อนุบาล",gr:"เกรด {g}",expected:"กำหนดคลอด",yr:"/ปี",savings:"ออมแบบไม่เสียภาษี",tuition:"เรียนฟรี",none:"ตอบคำถามเพื่อดูโครงการ",
+h1:"ลูกของคุณอาจมีเงินฟรีรออยู่แล้ว",h1b:"รู้ผลใน 2 นาที",lead:"คุณทำงานหนักเพื่อลูก ตอนนี้ให้เงินที่เตรียมไว้ให้ลูกแล้วทำงานให้ลูกด้วย ตอบคำถามหกข้อ ดูทุกโครงการที่ลูกมีสิทธิ์ และสมัครฟรีบนเว็บไซต์ทางการ",cta:"ลูกของคุณเข้าร่วมแล้วหรือยัง? ตรวจสอบฟรี",tk1:"เงิน $1,000 รอเด็กที่เกิดปี 2025–2028 อยู่ ลูกของคุณลงทะเบียนแล้วหรือยัง?",tk2:"95 ใน 100 ของเด็กในโอคลาโฮมาไม่มีเงินออม 529 เมื่ออายุ 17 ปี ให้ลูกของคุณได้เริ่มต้นก่อน",tk3:"เงินฟรีเพื่ออนาคตของลูก ตรวจสอบฟรี เข้าร่วมฟรี",tk4:"ถ้าลูกของคุณยังไม่ได้เข้าร่วม ตรวจสอบฟรีวันนี้เลย",tk5:"สองนาทีวันนี้ เพื่อจุดเริ่มต้นที่ดีตลอดชีวิต",tk6:"เด็กทุกคนควรได้เริ่มต้นอย่างดี เพียงแต่หลายครอบครัวยังไม่รู้",tk7:"อย่าปล่อยให้เงินของลูกคุณหลุดมือ",tk8:"ตรวจสอบฟรี เข้าร่วมฟรี และเงินเป็นของลูกคุณ",tk9:"หลายครอบครัวในชุมชนของเรายังไม่รู้จักโครงการเหล่านี้ แชร์ให้พ่อแม่สักคนวันนี้",prev:"ข้อความก่อนหน้า",next:"ข้อความถัดไป",n_t1000:"บัญชี Trump + $1,000",w_t1000:"เกิดปี 2025–2028 เป็นพลเมืองสหรัฐฯ และมี SSN: กระทรวงการคลังฝากเงินให้ $1,000 ครั้งเดียว ครอบครัวและนายจ้างเติมเงินได้สูงสุด $5,000 ต่อปี",
+n_tacct:"บัญชี Trump",w_tacct:"เด็กอายุต่ำกว่า 18 ปีที่มี SSN เปิดบัญชีได้ ปีเกิดนี้ไม่ได้รับ $1,000 แต่ยังรับเงินฝากอื่นได้",
+n_dell:"เงินของขวัญจาก Dell",w_dell:"อายุ 10 ปีหรือต่ำกว่า เกิดก่อนปี 2025 และอาศัยในรหัสไปรษณีย์ที่มีรายได้มัธยฐานต่ำกว่า $150,000 เงินจะเข้าบัญชี Trump ของเด็ก",
+n_okst:"เงินเพิ่มจากรัฐโอคลาโฮมา",w_okst:"รัฐฝากเงินให้ครั้งเดียวแก่เด็กในโอคลาโฮมาประมาณ 50,000 คนที่มีบัญชี Trump แล้ว กฎเกณฑ์และการสมัครยังอยู่ระหว่างการจัดทำ",
+n_529:"บัญชีออม Oklahoma 529",w_529:"ออมเงินเพื่อการศึกษาแบบไม่เสียภาษี ทุกครอบครัวเปิดได้ตั้งแต่ $25 ผู้เสียภาษีในโอคลาโฮมาหักลดหย่อนได้สูงสุด $10,000 ต่อปี ($20,000 หากยื่นร่วม)",
+n_prom:"Oklahoma's Promise",w_promNow:"เรียนมหาวิทยาลัยรัฐฟรี สมัครได้ในเกรด 8–11 (เกรด 12 ถึง 31 ธันวาคม) เพดานรายได้ประมาณ ${lim} สำหรับ{k} และมีการตรวจรายได้ครั้งที่สองที่ $100,000 เมื่อเข้ามหาวิทยาลัย",w_promLater:"เรียนมหาวิทยาลัยรัฐฟรี ลูกของคุณสมัครได้ในเกรด 8 ประมาณปี {y} เพดานรายได้ประมาณ ${lim} สำหรับ{k}",kidsW:"ครอบครัวที่มีลูก {k} คน",kid1:"ครอบครัวที่มีลูก 1–2 คน",
+n_pctc:"เครดิตภาษี Parental Choice",w_pctcP:"เครดิตภาษีที่ขอคืนเป็นเงินได้ สำหรับค่าเล่าเรียนและค่าธรรมเนียมโรงเรียนเอกชน สูงสุด ${a} ต่อปีตามรายได้ของคุณ",w_pctcH:"เครดิตภาษีที่ขอคืนเป็นเงินได้ สำหรับค่าใช้จ่ายการเรียนที่บ้าน สูงสุด $1,000 ต่อปี"},
+hi:{of_p3:"हम सभी {n} आवेदनों में कदम-दर-कदम आपकी मदद करते हैं। सफलता शुल्क: $39, केवल तब जब कोई कार्यक्रम आपके बच्चे को मंज़ूरी दे। मंज़ूरी न मिले तो कुछ नहीं देना।",of_agree:"मैं $39 सफलता शुल्क और उपयोग की शर्तों से सहमत हूँ।",of_go:"जारी रखें",ck_h:"अपने दस्तावेज़ जाँचें",ck_p:"ऊपर के कार्यक्रमों के लिए जो आपके पास पहले से है, उस पर निशान लगाएँ। कुछ भी अपलोड या भेजा नहीं जाता।",ck_n:"{b} में से {a} तैयार",ck_for:"इसके लिए: {p}",of_h:"आप आवेदन के लिए तैयार हैं",of_p:"ऊपर दिए लिंक से हर आधिकारिक साइट पर मुफ़्त आवेदन करें। या सभी {n} आवेदनों में हम आपको कदम-दर-कदम मार्गदर्शन दें, एक बार $39 के भुगतान पर।",of_btn:"$39 में कदम-दर-कदम मदद लें",of_thx:"धन्यवाद! कदम-दर-कदम मदद जल्द शुरू होगी।",of_free:"आधिकारिक साइटों पर आवेदन हमेशा मुफ़्त है। मदद के लिए भुगतान वैकल्पिक है।",d_ssn:"बच्चे का सोशल सिक्योरिटी कार्ड",d_bc:"बच्चे का जन्म प्रमाणपत्र",d_pid:"आपका फ़ोटो पहचान पत्र",d_pssn:"आपका सोशल सिक्योरिटी नंबर या ITIN",d_bank:"पैसे जमा करने के लिए आपके बैंक खाते की जानकारी",d_addr:"ओक्लाहोमा के पते का प्रमाण, जैसे बिजली-पानी का बिल या किराया अनुबंध",d_tax:"आय दिखाने के लिए आपका सबसे हाल का टैक्स रिटर्न",d_school:"बच्चे के स्कूल का नाम और कक्षा",d_tuit:"निजी स्कूल की ट्यूशन का बिल",d_hsr:"घर पर पढ़ाई के खर्च की रसीदें",d_tacct:"बच्चे के Trump Account की जानकारी",f1:"KidStep Funds एक स्वतंत्र गाइड है और IRS, अमेरिकी ट्रेज़री, ओक्लाहोमा राज्य या किसी भी प्लान मैनेजर से जुड़ा नहीं है।",terms:"उपयोग की शर्तें",privacy:"गोपनीयता नीति",st_big:"100 में से सिर्फ़ 5",st_txt:"ओक्लाहोमा के बच्चों के पास 17 साल की उम्र तक Oklahoma 529 कॉलेज बचत खाते में पैसा था।",st_src:"स्रोत: वाशिंगटन यूनिवर्सिटी का SEED for Oklahoma Kids अध्ययन, 2007 में जन्मे बच्चे",notgov:"स्वतंत्र गाइड · सरकारी वेबसाइट नहीं",sample:"उदाहरण के जवाब दिखाए गए हैं। इन्हें अपने बच्चे के अनुसार बदलें।",q_by:"बच्चे का जन्म वर्ष",q_ssn:"क्या बच्चा अमेरिकी नागरिक है और उसके पास सोशल सिक्योरिटी नंबर (SSN) है?",q_ok:"क्या आप ओक्लाहोमा में रहते हैं?",q_inc:"परिवार की सालाना आय (टैक्स से पहले)",q_kids:"घर में बच्चों की संख्या",q_school:"अभी की पढ़ाई",s_none:"अभी स्कूल नहीं जाता",s_pub:"सरकारी स्कूल",s_priv:"निजी स्कूल",s_home:"घर पर पढ़ाई",q_grade:"कक्षा",yes:"हाँ",no:"नहीं",reset:"उदाहरण पर वापस जाएँ",tot_lbl:"आपके बच्चे को मिल सकने वाला मुफ़्त पैसा",tot_short:"अधिकतम",upto:"अधिकतम",see:"कार्यक्रम देखें ↓",plus:"+ Oklahoma's Promise से सरकारी कॉलेज की मुफ़्त ट्यूशन",cnt1:"1 कार्यक्रम",cntn:"{n} कार्यक्रम",plans_h:"कागज़ी काम में मदद चाहिए?",plans_p:"ऊपर दिया हर कार्यक्रम उसकी अपनी वेबसाइट पर मुफ़्त है। सशुल्क मदद वैकल्पिक है और हमारी कंपनी का पंजीकरण होने के बाद शुरू होगी।",p0:"मुफ़्त",p0per:"हमेशा",p0a:"हर कार्यक्रम के लिए पात्रता जाँच",p0b:"आसान भाषा में गाइड",p0c:"आधिकारिक आवेदन पेजों के सीधे लिंक",p0btn:"अभी इस्तेमाल करें",p1per:"एक बार, प्रति बच्चा",p1a:"आपके जवाबों से पहले से भरे फ़ॉर्म",p1b:"दस्तावेज़ों की सूची",p1c:"आवेदन ट्रैकर",p2per:"प्रति वर्ष, सभी बच्चे",p2a:"सभी बच्चे एक डैशबोर्ड में",p2b:"अंतिम तिथि और जमा राशि की सूचना",p2c:"हर साल पात्रता की दोबारा जाँच",soon:"जल्द आ रहा है",f2:"केवल सामान्य जानकारी, यह निवेश, टैक्स या कानूनी सलाह नहीं है। नियम दिसंबर 2026 के अनुसार हैं; हमेशा आधिकारिक वेबसाइट पर पुष्टि करें।",f3:"हम कभी आपके बच्चे का सोशल सिक्योरिटी नंबर नहीं माँगते। इसे केवल सरकारी या प्लान की आधिकारिक वेबसाइट पर ही भरें।",apply:"आधिकारिक साइट पर मुफ़्त आवेदन करें",open:"अभी खुला",soonst:"अभी नहीं खुला",later:"बाद में",grK:"किंडरगार्टन",gr:"कक्षा {g}",expected:"अपेक्षित",yr:"/वर्ष",savings:"टैक्स-फ़्री बचत",tuition:"मुफ़्त ट्यूशन",none:"कार्यक्रम देखने के लिए सवालों के जवाब दें।",
+h1:"आपके बच्चे के लिए मुफ़्त पैसा पहले से इंतज़ार कर रहा हो सकता है",h1b:"2 मिनट में पता करें।",lead:"आप अपने बच्चों के लिए कड़ी मेहनत करते हैं। अब उनके लिए पहले से रखे गए पैसे को भी काम करने दें। छह सवालों के जवाब दें, हर वह कार्यक्रम देखें जिसके लिए आपका बच्चा पात्र है, और आधिकारिक साइटों पर मुफ़्त में जुड़ें।",cta:"क्या आपका बच्चा जुड़ा है? मुफ़्त जाँचें",tk1:"2025–2028 में जन्मे बच्चों के लिए $1,000 इंतज़ार कर रहे हैं। क्या आपके बच्चे का पंजीकरण हुआ?",tk2:"ओक्लाहोमा के 100 में से 95 बच्चों के पास 17 साल की उम्र तक 529 बचत नहीं थी। अपने बच्चे को आगे बढ़ने का मौका दें।",tk3:"आपके बच्चे के भविष्य के लिए मुफ़्त पैसा। जाँच मुफ़्त। जुड़ना मुफ़्त।",tk4:"अगर आपका बच्चा अभी नहीं जुड़ा है, तो आज ही मुफ़्त जाँचें।",tk5:"आज दो मिनट, ज़िंदगी भर की अच्छी शुरुआत।",tk6:"हर बच्चा अच्छी शुरुआत का हक़दार है। ज़्यादातर परिवारों को बस इसकी जानकारी नहीं है।",tk7:"अपने बच्चे का पैसा यूँ ही न छोड़ें।",tk8:"जाँच मुफ़्त, जुड़ना मुफ़्त, और पैसा आपके बच्चे का।",tk9:"हमारे समुदाय के कई परिवार इन कार्यक्रमों के बारे में नहीं जानते। आज ही किसी एक माता-पिता से साझा करें।",prev:"पिछला संदेश",next:"अगला संदेश",n_t1000:"Trump Account + $1,000",w_t1000:"2025–2028 में जन्मे, SSN वाले अमेरिकी नागरिक: ट्रेज़री एक बार $1,000 जमा करती है। परिवार और नियोक्ता हर साल $5,000 तक जोड़ सकते हैं।",
+n_tacct:"Trump Account",w_tacct:"SSN वाला 18 साल से कम उम्र का कोई भी बच्चा यह खाता रख सकता है। इस जन्म वर्ष के लिए $1,000 नहीं मिलते, लेकिन दूसरी जमा राशि आ सकती है।",
+n_dell:"Dell उपहार",w_dell:"10 साल या उससे कम उम्र, 2025 से पहले जन्म, और ऐसे ZIP कोड में रहना जहाँ औसत आय $150,000 से कम हो। पैसा बच्चे के Trump Account में जाता है।",
+n_okst:"ओक्लाहोमा अतिरिक्त राशि",w_okst:"राज्य की ओर से एक बार की जमा राशि, लगभग 50,000 ओक्लाहोमा बच्चों के लिए जिनके पास पहले से Trump Account है। नियम और आवेदन अभी तय हो रहे हैं।",
+n_529:"Oklahoma 529 बचत",w_529:"पढ़ाई के लिए टैक्स-फ़्री बचत, हर परिवार $25 से खोल सकता है। ओक्लाहोमा के करदाता हर साल $10,000 तक की कटौती ले सकते हैं (संयुक्त रिटर्न पर $20,000)।",
+n_prom:"Oklahoma's Promise",w_promNow:"सरकारी कॉलेज की मुफ़्त ट्यूशन। कक्षा 8–11 में नामांकन करें (12वीं कक्षा 31 दिसंबर तक)। {k} परिवार की आय सीमा लगभग ${lim} है; कॉलेज में $100,000 की दूसरी आय जाँच होती है।",w_promLater:"सरकारी कॉलेज की मुफ़्त ट्यूशन। आपका बच्चा कक्षा 8 में, लगभग {y} में नामांकन कर सकता है। {k} परिवार की आय सीमा लगभग ${lim} है।",kidsW:"{k} बच्चों वाले",kid1:"1–2 बच्चों वाले",
+n_pctc:"Parental Choice टैक्स क्रेडिट",w_pctcP:"निजी स्कूल की ट्यूशन और फ़ीस के लिए वापस मिलने वाला टैक्स क्रेडिट, आपकी आय के अनुसार हर साल ${a} तक।",w_pctcH:"घर पर पढ़ाई के खर्च के लिए वापस मिलने वाला टैक्स क्रेडिट, हर साल $1,000 तक।"},
+lo:{of_p3:"ພວກເຮົາແນະນຳທ່ານເທື່ອລະຂັ້ນ ສຳລັບທັງໝົດ {n} ໃບສະໝັກ. ຄ່າບໍລິການເມື່ອສຳເລັດ: $39, ຈ່າຍພາຍຫຼັງໂຄງການອະນຸມັດໃຫ້ລູກທ່ານແລ້ວເທົ່ານັ້ນ. ຖ້າບໍ່ໄດ້ຮັບອະນຸມັດ ບໍ່ຕ້ອງຈ່າຍ.",of_agree:"ຂ້ອຍຍອມຮັບຄ່າບໍລິການເມື່ອສຳເລັດ $39 ແລະ ເງື່ອນໄຂການນຳໃຊ້.",of_go:"ດຳເນີນການຕໍ່",ck_h:"ກວດເອກະສານຂອງທ່ານ",ck_p:"ໝາຍສິ່ງທີ່ທ່ານມີແລ້ວສຳລັບໂຄງການຂ້າງເທິງ. ບໍ່ມີຫຍັງຖືກອັບໂຫຼດ ຫຼື ສົ່ງອອກ.",ck_n:"ພ້ອມແລ້ວ {a} ໃນ {b}",ck_for:"ໃຊ້ສຳລັບ: {p}",of_h:"ທ່ານພ້ອມສະໝັກແລ້ວ",of_p:"ສະໝັກຟຣີຢູ່ເວັບໄຊທາງການແຕ່ລະອັນ ຜ່ານລິ້ງຂ້າງເທິງ. ຫຼື ໃຫ້ພວກເຮົາແນະນຳທ່ານເທື່ອລະຂັ້ນຕອນ ສຳລັບທັງໝົດ {n} ໃບສະໝັກ, ຈ່າຍຄັ້ງດຽວ $39.",of_btn:"ຮັບຄວາມຊ່ວຍເຫຼືອເທື່ອລະຂັ້ນ $39",of_thx:"ຂອບໃຈ! ຄວາມຊ່ວຍເຫຼືອເທື່ອລະຂັ້ນຈະເປີດໄວໆນີ້.",of_free:"ການສະໝັກຢູ່ເວັບໄຊທາງການແມ່ນຟຣີສະເໝີ. ການຈ່າຍເງິນເພື່ອຂໍຄວາມຊ່ວຍເຫຼືອແມ່ນທາງເລືອກ.",d_ssn:"ບັດ Social Security ຂອງລູກ",d_bc:"ໃບຢັ້ງຢືນການເກີດຂອງລູກ",d_pid:"ບັດປະຈຳຕົວມີຮູບຂອງທ່ານ",d_pssn:"ເລກ Social Security ຫຼື ITIN ຂອງທ່ານ",d_bank:"ຂໍ້ມູນບັນຊີທະນາຄານຂອງທ່ານ, ເພື່ອຝາກເງິນ",d_addr:"ຫຼັກຖານທີ່ຢູ່ໃນ Oklahoma ເຊັ່ນ ໃບບິນຄ່ານ້ຳໄຟ ຫຼື ສັນຍາເຊົ່າ",d_tax:"ແບບຍື່ນພາສີລ່າສຸດຂອງທ່ານ, ເພື່ອສະແດງລາຍໄດ້",d_school:"ຊື່ໂຮງຮຽນ ແລະ ຊັ້ນຮຽນຂອງລູກ",d_tuit:"ໃບບິນຄ່າຮຽນໂຮງຮຽນເອກະຊົນ",d_hsr:"ໃບຮັບເງິນຄ່າໃຊ້ຈ່າຍຮຽນຢູ່ເຮືອນ",d_tacct:"ຂໍ້ມູນບັນຊີ Trump ຂອງລູກ",f1:"KidStep Funds ເປັນຄູ່ມືເອກະລາດ, ບໍ່ກ່ຽວຂ້ອງກັບ IRS, ກະຊວງການເງິນສະຫະລັດ, ລັດ Oklahoma ຫຼື ຜູ້ຈັດການແຜນໃດໆ.",terms:"ເງື່ອນໄຂການນຳໃຊ້",privacy:"ນະໂຍບາຍຄວາມເປັນສ່ວນຕົວ",st_big:"ມີພຽງ 5 ໃນ 100",st_txt:"ຂອງເດັກ Oklahoma ທີ່ມີເງິນໃນບັນຊີອອມ Oklahoma 529 ເມື່ອອາຍຸ 17 ປີ.",st_src:"ແຫຼ່ງຂໍ້ມູນ: ການສຶກສາ SEED for Oklahoma Kids ຂອງມະຫາວິທະຍາໄລ Washington, ເດັກທີ່ເກີດປີ 2007",notgov:"ຄູ່ມືເອກະລາດ · ບໍ່ແມ່ນເວັບໄຊລັດຖະບານ",sample:"ນີ້ແມ່ນຄຳຕອບຕົວຢ່າງ. ປ່ຽນໃຫ້ກົງກັບລູກຂອງທ່ານ.",q_by:"ປີເກີດຂອງລູກ",q_ssn:"ເປັນພົນລະເມືອງອາເມລິກາ ແລະ ມີເລກ SSN ບໍ?",q_ok:"ອາໄສຢູ່ລັດ Oklahoma ບໍ?",q_inc:"ລາຍໄດ້ຄອບຄົວຕໍ່ປີ (ກ່ອນຫັກພາສີ)",q_kids:"ຈຳນວນລູກໃນຄອບຄົວ",q_school:"ການຮຽນຕອນນີ້",s_none:"ຍັງບໍ່ເຂົ້າໂຮງຮຽນ",s_pub:"ໂຮງຮຽນລັດ",s_priv:"ໂຮງຮຽນເອກະຊົນ",s_home:"ຮຽນຢູ່ເຮືອນ",q_grade:"ຊັ້ນຮຽນ",yes:"ແມ່ນ",no:"ບໍ່",reset:"ເລີ່ມໃໝ່ດ້ວຍຕົວຢ່າງ",tot_lbl:"ເງິນຟຣີທີ່ລູກທ່ານອາດໄດ້ຮັບ",tot_short:"ສູງສຸດ",upto:"ສູງສຸດ",see:"ເບິ່ງໂຄງການ ↓",plus:"+ ຄ່າຮຽນມະຫາວິທະຍາໄລລັດຟຣີ ຜ່ານ Oklahoma's Promise",cnt1:"1 ໂຄງການ",cntn:"{n} ໂຄງການ",plans_h:"ຕ້ອງການຄວາມຊ່ວຍເຫຼືອເລື່ອງເອກະສານບໍ?",plans_p:"ທຸກໂຄງການຂ້າງເທິງເຂົ້າຮ່ວມໄດ້ຟຣີທີ່ເວັບໄຊຂອງເຂົາເຈົ້າ. ການຊ່ວຍເຫຼືອແບບເສຍເງິນແມ່ນທາງເລືອກ ແລະ ຈະເປີດເມື່ອບໍລິສັດຈົດທະບຽນແລ້ວ.",p0:"ຟຣີ",p0per:"ຕະຫຼອດໄປ",p0a:"ກວດສິດທຸກໂຄງການ",p0b:"ຄູ່ມືພາສາງ່າຍ",p0c:"ລິ້ງໄປໜ້າສະໝັກທາງການ",p0btn:"ໃຊ້ໄດ້ເລີຍ",p1per:"ຈ່າຍຄັ້ງດຽວ ຕໍ່ເດັກ 1 ຄົນ",p1a:"ແບບຟອມຕື່ມໃຫ້ຈາກຄຳຕອບຂອງທ່ານ",p1b:"ລາຍການເອກະສານ",p1c:"ຕິດຕາມການສະໝັກ",p2per:"ຕໍ່ປີ, ລູກທຸກຄົນ",p2a:"ລູກທຸກຄົນໃນໜ້າດຽວ",p2b:"ແຈ້ງເຕືອນກຳນົດເວລາ ແລະ ເງິນເຂົ້າ",p2c:"ກວດສິດຄືນທຸກປີ",soon:"ເປີດໄວໆນີ້",f2:"ເປັນຂໍ້ມູນທົ່ວໄປເທົ່ານັ້ນ, ບໍ່ແມ່ນຄຳແນະນຳດ້ານການລົງທຶນ, ພາສີ ຫຼື ກົດໝາຍ. ເງື່ອນໄຂເປັນຂໍ້ມູນເດືອນທັນວາ 2026; ກະລຸນາກວດຢູ່ເວັບໄຊທາງການສະເໝີ.",f3:"ພວກເຮົາບໍ່ເຄີຍຂໍເລກ SSN ຂອງລູກທ່ານ. ໃສ່ເລກນີ້ຢູ່ເວັບໄຊທາງການເທົ່ານັ້ນ.",apply:"ສະໝັກຟຣີຢູ່ເວັບໄຊທາງການ",open:"ເປີດຢູ່",soonst:"ຍັງບໍ່ເປີດ",later:"ພາຍຫຼັງ",grK:"ອະນຸບານ",gr:"ຊັ້ນ {g}",expected:"ຄາດວ່າຈະເກີດ",yr:"/ປີ",savings:"ອອມແບບບໍ່ເສຍພາສີ",tuition:"ຄ່າຮຽນຟຣີ",none:"ຕອບຄຳຖາມເພື່ອເບິ່ງໂຄງການ.",
+h1:"ລູກຂອງທ່ານອາດມີເງິນຟຣີລໍຖ້າຢູ່ແລ້ວ",h1b:"ຮູ້ໄດ້ພາຍໃນ 2 ນາທີ.",lead:"ທ່ານເຮັດວຽກໜັກເພື່ອລູກ. ດຽວນີ້ ໃຫ້ເງິນທີ່ກຽມໄວ້ໃຫ້ລູກແລ້ວ ເຮັດວຽກໃຫ້ລູກນຳ. ຕອບ 6 ຄຳຖາມ, ເບິ່ງທຸກໂຄງການທີ່ລູກມີສິດ, ແລະ ສະໝັກຟຣີຢູ່ເວັບໄຊທາງການ.",cta:"ລູກທ່ານເຂົ້າຮ່ວມແລ້ວບໍ? ກວດຟຣີ",tk1:"ມີເງິນ $1,000 ລໍຖ້າເດັກທີ່ເກີດປີ 2025–2028. ລູກທ່ານລົງທະບຽນແລ້ວບໍ?",tk2:"95 ໃນ 100 ຂອງເດັກ Oklahoma ບໍ່ມີເງິນອອມ 529 ເມື່ອອາຍຸ 17 ປີ. ໃຫ້ລູກທ່ານໄດ້ເລີ່ມຕົ້ນກ່ອນ.",tk3:"ເງິນຟຣີເພື່ອອະນາຄົດຂອງລູກ. ກວດຟຣີ. ເຂົ້າຮ່ວມຟຣີ.",tk4:"ຖ້າລູກທ່ານຍັງບໍ່ທັນເຂົ້າຮ່ວມ, ກວດຟຣີມື້ນີ້ເລີຍ.",tk5:"ສອງນາທີມື້ນີ້, ການເລີ່ມຕົ້ນທີ່ດີຕະຫຼອດຊີວິດ.",tk6:"ເດັກທຸກຄົນຄວນໄດ້ຮັບການເລີ່ມຕົ້ນທີ່ດີ. ພຽງແຕ່ຫຼາຍຄອບຄົວຍັງບໍ່ຮູ້.",tk7:"ຢ່າປ່ອຍໃຫ້ເງິນຂອງລູກທ່ານຫຼຸດມື.",tk8:"ກວດຟຣີ, ເຂົ້າຮ່ວມຟຣີ, ແລະ ເງິນເປັນຂອງລູກທ່ານ.",tk9:"ຫຼາຍຄອບຄົວໃນຊຸມຊົນຂອງພວກເຮົາຍັງບໍ່ຮູ້ຈັກໂຄງການເຫຼົ່ານີ້. ແບ່ງປັນໃຫ້ພໍ່ແມ່ຄົນໜຶ່ງມື້ນີ້.",prev:"ຂໍ້ຄວາມກ່ອນ",next:"ຂໍ້ຄວາມຕໍ່ໄປ",n_t1000:"ບັນຊີ Trump + $1,000",w_t1000:"ເກີດປີ 2025–2028, ເປັນພົນລະເມືອງອາເມລິກາ ແລະ ມີ SSN: ກະຊວງການເງິນຝາກໃຫ້ $1,000 ຄັ້ງດຽວ. ຄອບຄົວ ແລະ ນາຍຈ້າງເພີ່ມໄດ້ສູງສຸດ $5,000 ຕໍ່ປີ.",
+n_tacct:"ບັນຊີ Trump",w_tacct:"ເດັກອາຍຸຕ່ຳກວ່າ 18 ປີທີ່ມີ SSN ເປີດໄດ້. ປີເກີດນີ້ບໍ່ໄດ້ $1,000, ແຕ່ຍັງຮັບເງິນຝາກອື່ນໄດ້.",
+n_dell:"ເງິນຂອງຂວັນ Dell",w_dell:"ອາຍຸ 10 ປີລົງມາ, ເກີດກ່ອນປີ 2025, ຢູ່ເຂດ ZIP ທີ່ລາຍໄດ້ສະເລ່ຍຕ່ຳກວ່າ $150,000. ຈ່າຍເຂົ້າບັນຊີ Trump ຂອງເດັກ.",
+n_okst:"ເງິນເພີ່ມຂອງລັດ Oklahoma",w_okst:"ລັດຝາກໃຫ້ຄັ້ງດຽວ ສຳລັບເດັກ Oklahoma ປະມານ 50,000 ຄົນ ທີ່ມີບັນຊີ Trump ແລ້ວ. ເງື່ອນໄຂ ແລະ ການສະໝັກຍັງກຳລັງກຳນົດ.",
+n_529:"ບັນຊີອອມ Oklahoma 529",w_529:"ອອມເງິນເພື່ອການສຶກສາແບບບໍ່ເສຍພາສີ, ທຸກຄອບຄົວເປີດໄດ້ຕັ້ງແຕ່ $25. ຜູ້ເສຍພາສີ Oklahoma ຫັກລົດຫຍ່ອນໄດ້ສູງສຸດ $10,000 ຕໍ່ປີ ($20,000 ຖ້າຍື່ນຮ່ວມ).",
+n_prom:"Oklahoma's Promise",w_promNow:"ຄ່າຮຽນມະຫາວິທະຍາໄລລັດຟຣີ. ສະໝັກໃນຊັ້ນ 8–11 (ຊັ້ນ 12 ຮອດ 31 ທັນວາ). ຂີດຈຳກັດລາຍໄດ້ປະມານ ${lim} ສຳລັບ {k}; ກວດລາຍໄດ້ຄັ້ງທີສອງ $100,000 ຕອນຮຽນມະຫາວິທະຍາໄລ.",w_promLater:"ຄ່າຮຽນມະຫາວິທະຍາໄລລັດຟຣີ. ລູກທ່ານສະໝັກໄດ້ໃນຊັ້ນ 8, ປະມານປີ {y}. ຂີດຈຳກັດລາຍໄດ້ປະມານ ${lim} ສຳລັບ {k}.",kidsW:"ລູກ {k} ຄົນ",kid1:"ລູກ 1–2 ຄົນ",
+n_pctc:"ສິນເຊື່ອພາສີ Parental Choice",w_pctcP:"ສິນເຊື່ອພາສີທີ່ຄືນເປັນເງິນໄດ້ ສຳລັບຄ່າຮຽນໂຮງຮຽນເອກະຊົນ, ສູງສຸດ ${a} ຕໍ່ປີ ຕາມລາຍໄດ້ຂອງທ່ານ.",w_pctcH:"ສິນເຊື່ອພາສີທີ່ຄືນເປັນເງິນໄດ້ ສຳລັບຄ່າໃຊ້ຈ່າຍຮຽນຢູ່ເຮືອນ, ສູງສຸດ $1,000 ຕໍ່ປີ."}
+};
+const URL={t:["https://trumpaccounts.gov","trumpaccounts.gov"],dell:["https://investamerica.org","investamerica.org"],okst:["https://oklahoma.gov/treasurer/trump-accounts.html","oklahoma.gov/treasurer"],p529:["https://www.oklahoma529.com","oklahoma529.com"],prom:["https://www.okpromise.org","okpromise.org"],pctc:["https://parentalchoice.ok.gov","parentalchoice.ok.gov"]};
+const Y=new Date().getFullYear();
+const EX={lang:"en",by:2025,ssn:1,ok:1,inc:55000,kids:2,school:"none",grade:0};
+let s={...EX};
+try{const v=JSON.parse(localStorage.getItem("kidstep")||"null");if(v&&typeof v==="object")s={...EX,...v}}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TRACK=/(^|\.)kidstepfunds\.com$/.test(location.hostname)||location.hostname==="localhost"||/^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname);
+const track=(e,d)=>{if(!TRACK)return;try{const b=JSON.stringify({e,d:d||{},l:s.lang,r:document.referrer||"",p:location.pathname});if(navigator.sendBeacon)navigator.sendBeacon("/api/track",new Blob([b],{type:"application/json"}));else fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true})}catch(x){}};
+let checked=false;const didCheck=()=>{if(!checked){checked=true;track("check")}};
+const fm=n=>"$"+Number(n).toLocaleString("en-US");
+const t=(k,v)=>{let x=(T[s.lang]&&T[s.lang][k])||T.en[k]||k;if(v)for(const [a,b] of Object.entries(v))x=x.split("{"+a+"}").join(b);return x};
+function fillSelects(){
+  const by=$("by");by.innerHTML="";
+  for(let y=2028;y>=Y-17;y--){const o=document.createElement("option");o.value=y;o.textContent=y>Y?y+" ("+t("expected")+")":String(y);by.appendChild(o)}
+  const g=$("grade");g.innerHTML="";
+  for(let i=0;i<=12;i++){const o=document.createElement("option");o.value=i;o.textContent=i===0?t("grK"):t("gr",{g:i});g.appendChild(o)}
+}
+function match(){
+  const out=[],age=Y-s.by,minor=age<18,lim=s.kids<=2?60000:s.kids<=4?70000:80000;
+  const seed=s.ssn&&s.by>=2025&&s.by<=2028;
+  if(s.ssn&&minor){
+    if(seed)out.push({id:"t1000",amt:1000,lbl:fm(1000),st:"open",u:URL.t,w:t("w_t1000")});
+    else out.push({id:"tacct",amt:0,lbl:"$0",st:"open",u:URL.t,w:t("w_tacct")});
+  }
+  if(s.ssn&&s.by<2025&&age<=10)out.push({id:"dell",amt:250,lbl:fm(250),st:"open",u:URL.dell,w:t("w_dell")});
+  if(s.ok&&s.ssn&&minor)out.push({id:"okst",amt:250,lbl:fm(250),st:"soon",u:URL.okst,w:t("w_okst")});
+  if(s.ok&&s.school==="priv"){const a=s.inc<=75000?7500:s.inc<=150000?7000:s.inc<=225000?6500:s.inc<=250000?6000:5000;out.push({id:"pctc",amt:a,lbl:fm(a)+t("yr"),st:"open",u:URL.pctc,w:t("w_pctcP",{a:a.toLocaleString("en-US")})})}
+  if(s.ok&&s.school==="home")out.push({id:"pctc",amt:1000,lbl:fm(1000)+t("yr"),st:"open",u:URL.pctc,w:t("w_pctcH")});
+  let prom=false;
+  if(s.ok&&minor&&s.inc<=lim){
+    const k=s.kids<=2?t("kid1"):t("kidsW",{k:s.kids<=4?"3–4":"5+"});
+    const g=s.school==="none"?-1:Number(s.grade);
+    if(g>=8&&g<=12){prom=true;out.push({id:"prom",amt:0,lbl:t("tuition"),st:"open",u:URL.prom,w:t("w_promNow",{lim:lim.toLocaleString("en-US"),k})})}
+    else if(g<8){prom=true;const y=g>=0?Y+(8-g):s.by+13;out.push({id:"prom",amt:0,lbl:t("tuition"),st:"later",u:URL.prom,w:t("w_promLater",{lim:lim.toLocaleString("en-US"),k,y})})}
+  }
+  out.push({id:"529",amt:0,lbl:t("savings"),st:"open",u:URL.p529,w:t("w_529")});
+  return {out,prom};
+}
+function render(){
+  const {out,prom}=match();
+  const total=out.reduce((a,m)=>a+m.amt,0);
+  $("tot").innerHTML='<small>'+esc(t("upto"))+'</small>'+esc(fm(total));
+  $("stot").textContent=fm(total);
+  $("cnt").textContent=out.length===1?t("cnt1"):t("cntn",{n:out.length});
+  $("plus").textContent=prom?t("plus"):"";
+  const stK={open:["c-open","open"],soon:["c-soon","soonst"],later:["c-later","later"]};
+  $("list").innerHTML=out.map(m=>{const c=stK[m.st];return '<article class="m"><div class="mh"><h3>'+esc(t("n_"+(m.id==="529"?"529":m.id)))+'</h3><span class="amt">'+esc(m.lbl)+'</span></div><span class="chip '+c[0]+'">'+esc(t(c[1]))+'</span><p>'+esc(m.w)+'</p><a class="go" data-p="'+esc(m.id)+'" href="'+esc(m.u[0])+'" target="_blank" rel="noopener">'+esc(t("apply"))+' ↗ <small>'+esc(m.u[1])+'</small></a></article>'}).join("")||'<div class="empty">'+esc(t("none"))+'</div>';
+  renderDocs(out);
+  try{localStorage.setItem("kidstep",JSON.stringify(s))}catch(e){}
+}
+const DMAP=()=>({t1000:["ssn","bc","pid","pssn"],tacct:["ssn","bc","pid","pssn"],dell:["tacct"],okst:["tacct","addr"],"529":["ssn","pssn","pid","bank"],prom:["tax","school","addr"],pctc:s.school==="home"?["tax","hsr"]:["tax","tuit","school"]});
+let readySent=false;
+function renderDocs(out){
+  if(!s.docs||typeof s.docs!=="object")s.docs={};
+  const m=DMAP(),need=[],who={};
+  out.forEach(p=>{(m[p.id]||[]).forEach(d=>{if(!who[d]){who[d]=[];need.push(d)}const nm=t("n_"+p.id);if(!who[d].includes(nm))who[d].push(nm)})});
+  const have=need.filter(d=>s.docs[d]).length;
+  $("dl").innerHTML=need.map(d=>'<li><label><input type="checkbox" data-d="'+esc(d)+'"'+(s.docs[d]?" checked":"")+'><span><b>'+esc(t("d_"+d))+'</b><small>'+esc(t("ck_for",{p:who[d].join(", ")}))+'</small></span></label></li>').join("");
+  $("ckn").textContent=t("ck_n",{a:have,b:need.length});
+  $("ckbar").style.width=(need.length?have/need.length*100:0)+"%";
+  const done=need.length>0&&have===need.length;
+  $("offer").classList.toggle("on",done);
+  $("ofp").textContent=t("of_p3",{n:out.length});
+  if(done&&!readySent){readySent=true;track("ready")}
+}
+function sync(){
+  $("by").value=s.by;$("inc").value=s.inc;$("kids").value=String(Math.min(5,s.kids));$("grade").value=s.grade;
+  document.querySelectorAll(".seg").forEach(g=>{const k=g.dataset.k;g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v)===String(s[k])))});
+  $("f-grade").style.display=s.school==="none"?"none":"";
+}
+const HL={en:"en",es:"es",zh:"zh-Hans",vi:"vi",lo:"lo",th:"th",hi:"hi"};
+function applyLang(){
+  if(!T[s.lang])s.lang="en";
+  document.documentElement.lang=HL[s.lang];
+  document.body.className=s.lang;
+  document.querySelectorAll("[data-t]").forEach(el=>{el.textContent=t(el.dataset.t)});
+  document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===s.lang)));
+  fillSelects();sync();render();showTk();
+}
+document.querySelectorAll(".lang button").forEach(b=>b.addEventListener("click",()=>{s.lang=b.dataset.l;applyLang();track("lang")}));
+$("dl").addEventListener("change",e=>{const c=e.target.closest("input[data-d]");if(!c)return;s.docs[c.dataset.d]=c.checked;render()});
+$("agree").addEventListener("change",e=>{$("ob").disabled=!e.target.checked});
+$("ob").addEventListener("click",()=>{if(!$("agree").checked)return;$("thx").style.display="block";track("offer")});
+$("list").addEventListener("click",e=>{const a=e.target.closest("a.go");if(a)track("apply",{p:a.dataset.p})});
+document.querySelector(".cta").addEventListener("click",()=>track("cta"));
+document.querySelectorAll(".flinks a").forEach(a=>a.addEventListener("click",()=>track("legal",{p:a.getAttribute("href").slice(1)})));
+$("by").addEventListener("change",e=>{s.by=Number(e.target.value);didCheck();render()});
+$("inc").addEventListener("input",e=>{didCheck();const v=Number(e.target.value);s.inc=isFinite(v)&&v>=0?v:0;render()});
+$("kids").addEventListener("change",e=>{didCheck();s.kids=Number(e.target.value);render()});
+$("grade").addEventListener("change",e=>{didCheck();s.grade=Number(e.target.value);render()});
+document.querySelectorAll(".seg").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=g.dataset.k;didCheck();s[k]=k==="school"?b.dataset.v:Number(b.dataset.v);sync();render()}));
+$("reset").addEventListener("click",()=>{const l=s.lang;s={...EX,lang:l};sync();render()});
+$("qs").addEventListener("submit",e=>e.preventDefault());
+let ti=0,tt=null;const TN=9,rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function showTk(){const p=$("tk");p.textContent=t("tk"+(ti+1));$("tkn").textContent=(ti+1)+"/"+TN;$("tkp").setAttribute("aria-label",t("prev"));$("tkx").setAttribute("aria-label",t("next"))}
+function stepTk(d){ti=(ti+d+TN)%TN;const p=$("tk");if(rm){showTk();return}p.classList.add("fade");setTimeout(()=>{showTk();p.classList.remove("fade")},300)}
+function startTk(){if(rm)return;clearInterval(tt);tt=setInterval(()=>stepTk(1),5000)}
+$("tkp").addEventListener("click",()=>{stepTk(-1);startTk()});$("tkx").addEventListener("click",()=>{stepTk(1);startTk()});
+const tkEl=document.querySelector(".tick");tkEl.addEventListener("mouseenter",()=>clearInterval(tt));tkEl.addEventListener("mouseleave",startTk);
+$("dots").innerHTML=Array.from({length:100},(_,i)=>'<i'+(i<5?' class="on"':'')+'></i>').join("");
+applyLang();startTk();track("view");
+}
+</script>
+</body>
+</html>
