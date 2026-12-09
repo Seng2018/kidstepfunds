@@ -29,3 +29,8 @@ CREATE TABLE IF NOT EXISTS signups (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS signups_created_idx ON signups (created_at DESC);
+
+-- Helen: a private token per family, and each fund's progress as the parent reports it,
+-- e.g. {"t1000": "submitted", "529": "approved", "person": "asked"}.
+ALTER TABLE signups ADD COLUMN IF NOT EXISTS token TEXT;
+ALTER TABLE signups ADD COLUMN IF NOT EXISTS progress JSONB NOT NULL DEFAULT '{}';

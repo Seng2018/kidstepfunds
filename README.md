@@ -7,6 +7,7 @@ public/simple.html  the app parents use (main page) → https://kidstepfunds.com
 public/index.html   the full version              → https://kidstepfunds.com/full.html
 admin/admin.html    the admin dashboard           → https://kidstepfunds.com/admin
 server.js           Express server + tracking API
+helen.js            Helen, the AI assistant (AI replies + application progress)
 schema.sql          PostgreSQL table
 ```
 
@@ -17,6 +18,22 @@ Events: page visit, first answer changed ("checked a child"), click on an offici
 
 Not stored: cookies, IP addresses, names, eligibility answers. Visitors are counted with a hash that changes
 every day, so nobody can be followed from day to day. Bots and browsers with "Do Not Track" are skipped.
+
+## Helen, the AI assistant
+After a family agrees to the $39 success fee, Helen opens on the results page in their language. She:
+- gives a step-by-step guide for each chosen fund ("Guide me"): documents to have ready, the official link, how to fill in, sign and submit;
+- lets the parent mark each fund Not started / Submitted / Approved / Not approved. An approval moves the family
+  to **Approved** in the admin dashboard, ready for the $39 bill;
+- answers typed questions with AI (needs `ANTHROPIC_API_KEY`), and gives the support email when a parent asks for a person
+  (the dashboard shows "Asked Helen for a person").
+
+Without an API key Helen still works: the guides, status buttons and "Talk to a person" need no AI, and typed questions get
+a polite "email us" answer. Get a key at https://console.anthropic.com and put it in `.env`. `HELEN_DAILY_LIMIT` caps AI
+replies per day to control cost.
+
+Safety built in: Helen says she is an AI, never asks for Social Security, bank or card numbers (numbers that look like them
+are removed before anything is sent), gives no investment advice, and never signs or submits for the parent. Chat messages
+are not stored on the server; the conversation stays in the parent's browser.
 
 ## Test inside GitHub (Codespaces, free)
 On the repo page: **Code → Codespaces → Create codespace on main**. After 2–3 minutes the app starts by itself
