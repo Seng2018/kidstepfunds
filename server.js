@@ -4,6 +4,7 @@ const path = require("path");
 const crypto = require("crypto");
 const express = require("express");
 const { Pool } = require("pg");
+const mountHelen = require("./helen");
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_USER = process.env.ADMIN_USER || "admin";
@@ -29,7 +30,7 @@ app.use((req, res, next) => {
 });
 
 // ---------- tracking ----------
-const EVENTS = new Set(["view", "check", "pick", "ready", "offer", "apply", "more", "cta", "lang", "legal"]);
+const EVENTS = new Set(["view", "check", "pick", "ready", "offer", "apply", "more", "cta", "lang", "legal", "helen"]);
 const PROGRAMS = new Set(["t1000", "tacct", "dell", "okst", "529", "prom", "pctc", "terms", "privacy", "x_ssn", "x_state", "x_prom", "x_pctc", "x_fafsa", "x_hs"]);
 const LANGS = new Set(["en", "es", "zh", "vi", "lo", "th", "hi"]);
 const BOT = /bot|crawl|spider|slurp|preview|monitor|headless|lighthouse|curl|wget|python|axios/i;
@@ -100,11 +101,13 @@ app.post("/api/signup", express.json({ limit: "4kb" }), async (req, res) => {
     if (!name || (!okE && !okP)) return res.status(400).json({ error: "Name and an email or phone are required." });
     const funds = Array.isArray(b.funds) ? [...new Set(b.funds.filter(f => FUNDS.has(f)))] : [];
     const lang = LANGS.has(b.lang) ? b.lang : null;
+    // The token lets this family's browser report its own progress to Helen, and nobody else's.
+    const token = mountHelen.newToken();
     const r = await pool.query(
-      "INSERT INTO signups (name, email, phone, sms_ok, lang, funds) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id",
-      [name, okE ? email : null, okP ? phone : null, !!b.sms && okP, lang, funds]
+      "INSERT INTO signups (name, email, phone, sms_ok, lang, funds, token) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id",
+      [name, okE ? email : null, okP ? phone : null, !!b.sms && okP, lang, funds, token]
     );
-    res.status(201).json({ ok: true, id: r.rows[0].id });
+    res.status(201).json({ ok: true, id: r.rows[0].id, token });
   } catch (e) { console.error("signup:", e.message); res.status(500).json({ error: "Could not save." }); }
 });
 
@@ -147,7 +150,8 @@ app.get("/api/admin/stats", adminAuth, async (req, res) => {
            COUNT(DISTINCT visitor) FILTER (WHERE event='ready')::int AS ready,
            COUNT(DISTINCT visitor) FILTER (WHERE event='offer')::int AS offers,
            COUNT(*) FILTER (WHERE event='apply')::int AS applies,
-           COUNT(DISTINCT visitor) FILTER (WHERE event='apply')::int AS appliers
+           COUNT(DISTINCT visitor) FILTER (WHERE event='apply')::int AS appliers,
+           COUNT(DISTINCT visitor) FILTER (WHERE event='helen')::int AS helen
          FROM events WHERE ${cur}`),
       q(`SELECT
            COUNT(DISTINCT visitor) FILTER (WHERE event='view')::int AS visitors,
@@ -156,7 +160,8 @@ app.get("/api/admin/stats", adminAuth, async (req, res) => {
            COUNT(DISTINCT visitor) FILTER (WHERE event='ready')::int AS ready,
            COUNT(DISTINCT visitor) FILTER (WHERE event='offer')::int AS offers,
            COUNT(*) FILTER (WHERE event='apply')::int AS applies,
-           COUNT(DISTINCT visitor) FILTER (WHERE event='apply')::int AS appliers
+           COUNT(DISTINCT visitor) FILTER (WHERE event='apply')::int AS appliers,
+           COUNT(DISTINCT visitor) FILTER (WHERE event='helen')::int AS helen
          FROM events WHERE ts >= now() - ($1*2 || ' days')::interval AND ts < now() - ($1 || ' days')::interval`),
       q(`SELECT to_char(d, 'YYYY-MM-DD') AS day,
            COALESCE(COUNT(DISTINCT e.visitor) FILTER (WHERE e.event='view'),0)::int AS visitors,
@@ -183,7 +188,7 @@ app.get("/api/admin/stats", adminAuth, async (req, res) => {
 app.get("/api/admin/signups", adminAuth, async (req, res) => {
   res.set("Cache-Control", "no-store");
   try {
-    const r = await pool.query("SELECT id, created_at, name, email, phone, sms_ok, lang, funds, status, note FROM signups ORDER BY created_at DESC LIMIT 500");
+    const r = await pool.query("SELECT id, created_at, name, email, phone, sms_ok, lang, funds, status, note, progress FROM signups ORDER BY created_at DESC LIMIT 500");
     res.json({ statuses: STATUSES, rows: r.rows });
   } catch (e) { console.error("signups:", e.message); res.status(500).json({ error: "Could not load." }); }
 });
@@ -197,6 +202,9 @@ app.post("/api/admin/signups/:id", adminAuth, express.json({ limit: "4kb" }), as
     res.json({ ok: true });
   } catch (e) { console.error("signup update:", e.message); res.status(500).json({ error: "Could not save." }); }
 });
+
+// ---------- Helen, the AI assistant ----------
+mountHelen(app, pool);
 
 // ---------- the public app ----------
 // The simple step-by-step version is the main page; the full version stays at /full.html.

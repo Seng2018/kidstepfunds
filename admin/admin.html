@@ -17,6 +17,7 @@
    LAYOUT finding title + range; KPI row; chart; funnel beside languages; lists grid; recent table */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1712);--ink:light-dark(#14231b,#e9f2ec);--mute:light-dark(#56685e,#a9bdb1);--line:light-dark(#dfe7e2,#263a2f);--card:light-dark(#f5f8f6,#132019);--green:light-dark(#0b6e43,#46c486);--soft:light-dark(#9cc9b2,#2f6b4c);--sun:#ffc72c;--up:light-dark(#0b6e43,#46c486);--down:light-dark(#b42318,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.mute{color:var(--mute)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
@@ -144,7 +145,7 @@ const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const nf=n=>Number(n||0).toLocaleString("en-US");
 const PROG={t1000:"Trump Account + $1,000",tacct:"Trump Account",dell:"Dell $250 gift",okst:"Oklahoma $250 top-up","529":"Oklahoma 529",prom:"Oklahoma's Promise",pctc:"Parental Choice Tax Credit",x_ssn:"Trump Account (needs SSN)",x_state:"Other state's 529 plan",x_prom:"Oklahoma's Promise (income)",x_pctc:"Tax credit if private school",x_fafsa:"FAFSA and Pell Grant",x_hs:"Head Start"};
 const LANG={en:"English",es:"Español",zh:"中文",vi:"Tiếng Việt",lo:"ລາວ",th:"ไทย",hi:"हिन्दी","?":"Unknown"};
-const EV={view:"Visited",check:"Checked a child",ready:"Had all documents",offer:"Pressed $39 help",more:"Opened another option",apply:"Clicked official link",cta:"Pressed Check free",lang:"Changed language",legal:"Opened legal page"};
+const EV={view:"Visited",check:"Checked a child",ready:"Had all documents",offer:"Pressed $39 help",more:"Opened another option",apply:"Clicked official link",cta:"Pressed Check free",lang:"Changed language",legal:"Opened legal page",helen:"Talked to Helen"};
 let cn=null;try{cn=new Intl.DisplayNames(["en"],{type:"region"})}catch(e){}
 const country=c=>c==="?"?"Unknown":(cn?cn.of(c):c)||c;
 let days=30,data=null,demo=false;
@@ -158,7 +159,7 @@ function sample(d){
   const split=(tot,parts)=>parts.map(([k,w])=>({k,n:Math.round(tot*w)}));
   const ev=["view","check","apply","view","apply","lang","view","check","cta","apply"],pr=["t1000","529","okst","prom","dell"],lg=["en","es","lo","vi","en","th","zh","hi"],co=["US","US","US","LA","US","MX","TH"],dv=["mobile","mobile","desktop","mobile","tablet"];
   const recent=[];for(let i=0;i<25;i++){const e=ev[i%ev.length];recent.push({ts:new Date(now-i*7.3*60000).toISOString(),event:e,program:e==="apply"?pr[i%pr.length]:null,lang:lg[i%lg.length],country:co[i%co.length],device:dv[i%dv.length]})}
-  return{days:d,totals:{visitors:V,views:Math.round(V*1.45),checked:C,ready:Math.round(C*.46),offers:Math.round(C*.09),applies:A,appliers:Math.round(A*.8)},prev:{visitors:PV,views:Math.round(PV*1.4),checked:PC,ready:Math.round(PC*.44),offers:Math.round(PC*.08),applies:PA,appliers:Math.round(PA*.8)},daily,
+  return{days:d,totals:{visitors:V,views:Math.round(V*1.45),checked:C,ready:Math.round(C*.46),offers:Math.round(C*.09),applies:A,appliers:Math.round(A*.8),helen:Math.round(C*.07)},prev:{visitors:PV,views:Math.round(PV*1.4),checked:PC,ready:Math.round(PC*.44),offers:Math.round(PC*.08),applies:PA,appliers:Math.round(PA*.8),helen:Math.round(PC*.05)},daily,
     langs:split(V,[["en",.46],["es",.22],["lo",.12],["vi",.09],["th",.05],["zh",.04],["hi",.02]]),
     countries:split(V,[["US",.88],["LA",.05],["MX",.03],["TH",.02],["CA",.02]]),
     devices:split(V,[["mobile",.71],["desktop",.24],["tablet",.05]]),
@@ -191,7 +192,7 @@ function render(){
   $("title").textContent=t.visitors?`${nf(t.visitors)} families visited in the last ${days} days, and ${pct}% checked their child`:`No visits in the last ${days} days yet`;
   $("sub").textContent=`Updated ${new Date(data.generated||Date.now()).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"})}${demo?" · sample data":""}`;
   $("live").textContent=`${nf(data.live)} on the site now`;
-  const K=[["Visitors","visitors"],["Checked a child","checked"],["Wanted $39 help","offers"],["Official link clicks","applies"]];
+  const K=[["Visitors","visitors"],["Checked a child","checked"],["Wanted $39 help","offers"],["Official link clicks","applies"],["Talked to Helen","helen"]];
   $("kpis").innerHTML=K.map(([l,k])=>`<div class="k"><div class="l">${l}</div><div class="v">${nf(t[k])}</div>${chg(t[k],p[k])}</div>`).join("");
   const F=[["Visited",t.visitors],["Checked a child",t.checked],["Had all documents",t.ready||0],["Wanted $39 help",t.offers||0],["Clicked an official link",t.appliers]];
   $("funnel").innerHTML=F.map(([l,n])=>{const w=t.visitors?n/t.visitors*100:0;return`<div class="row"><span class="nm">${l}</span><span class="bar"><i style="width:${w.toFixed(1)}%"></i></span><span class="n">${nf(n)} · ${Math.round(w)}%</span></div>`}).join("");
@@ -204,14 +205,15 @@ function render(){
   draw();
 }
 
+const PRL={todo:"not started",submitted:"submitted",approved:"approved ✓",denied:"not approved"};
 const STL={new:"New",helping:"Helping",approved:"Approved",billed:"Billed $39",paid:"Paid",not_approved:"Not approved"};
 let fam=null;
 function sampleFam(){const n=["Somphone","Maria","Linh","Anong","Wei","Priya","James"],l=["lo","es","vi","th","zh","hi","en"],st=["new","helping","approved","billed","paid","paid","not_approved"],f=[["t1000","okst"],["529","prom"],["t1000"],["pctc","prom"],["529"],["dell","okst","529"],["prom"]];
-  return{statuses:Object.keys(STL),rows:n.map((x,i)=>({id:i+1,created_at:new Date(Date.now()-i*26*3600e3).toISOString(),name:x,email:i%2?null:x.toLowerCase()+"@example.com",phone:i%2?"(405) 555-01"+(10+i):null,sms_ok:!!(i%2),lang:l[i],funds:f[i],status:st[i]}))}}
+  return{statuses:Object.keys(STL),rows:n.map((x,i)=>({id:i+1,created_at:new Date(Date.now()-i*26*3600e3).toISOString(),name:x,email:i%2?null:x.toLowerCase()+"@example.com",phone:i%2?"(405) 555-01"+(10+i):null,sms_ok:!!(i%2),lang:l[i],funds:f[i],status:st[i],progress:i===1?{"529":"submitted",prom:"todo"}:i===2?{t1000:"approved"}:i===0?{person:"asked"}:{}}))}}
 function renderFam(){
   const rows=fam.rows||[],c={};rows.forEach(r=>c[r.status]=(c[r.status]||0)+1);
   $("fsum").innerHTML=`<span>${nf(rows.length)} families</span><span class="st-new">${nf(c.new||0)} new</span><span>${nf(c.approved||0)} approved</span><span>${nf(c.billed||0)} billed</span><span class="st-paid">${nf(c.paid||0)} paid · $${nf((c.paid||0)*39)}</span>`;
-  $("fam").innerHTML=rows.map(r=>`<tr><td data-l="Date">${esc(new Date(r.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</td><td data-l="Name">${esc(r.name)}</td><td data-l="Contact">${r.email?`<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:""}${r.email&&r.phone?"<br>":""}${r.phone?`<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>${r.sms_ok?" · texts OK":""}`:""}</td><td data-l="Language">${esc(LANG[r.lang]||r.lang||"")}</td><td data-l="Funds">${esc((r.funds||[]).map(f=>PROG[f]||f).join(", "))}</td><td data-l="Status"><select data-id="${esc(r.id)}" aria-label="Status for ${esc(r.name)}">${(fam.statuses||Object.keys(STL)).map(sv=>`<option value="${esc(sv)}"${sv===r.status?" selected":""}>${esc(STL[sv]||sv)}</option>`).join("")}</select></td></tr>`).join("")||'<tr><td colspan="6" class="empty">No families yet.</td></tr>';
+  $("fam").innerHTML=rows.map(r=>`<tr><td data-l="Date">${esc(new Date(r.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</td><td data-l="Name">${esc(r.name)}</td><td data-l="Contact">${r.email?`<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:""}${r.email&&r.phone?"<br>":""}${r.phone?`<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>${r.sms_ok?" · texts OK":""}`:""}</td><td data-l="Language">${esc(LANG[r.lang]||r.lang||"")}</td><td data-l="Funds">${(r.funds||[]).map(f=>esc(PROG[f]||f)+(r.progress&&r.progress[f]?` <span class="mute">· ${esc(PRL[r.progress[f]]||r.progress[f])}</span>`:"")).join("<br>")}${r.progress&&r.progress.person?`<br><b>🙋 Asked Helen for a person</b>`:""}</td><td data-l="Status"><select data-id="${esc(r.id)}" aria-label="Status for ${esc(r.name)}">${(fam.statuses||Object.keys(STL)).map(sv=>`<option value="${esc(sv)}"${sv===r.status?" selected":""}>${esc(STL[sv]||sv)}</option>`).join("")}</select></td></tr>`).join("")||'<tr><td colspan="6" class="empty">No families yet.</td></tr>';
 }
 $("fam").addEventListener("change",async e=>{const sel=e.target.closest("select[data-id]");if(!sel)return;const r=fam.rows.find(x=>String(x.id)===sel.dataset.id);if(r)r.status=sel.value;renderFam();
   if(!demo){try{await fetch("/api/admin/signups/"+encodeURIComponent(sel.dataset.id),{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({status:sel.value})})}catch(x){}}});
