@@ -1,0 +1,12 @@
+{
+  "name": "KidStep Funds (test)",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "KidStep Funds", "onAutoForward": "openBrowser" }
+  },
+  "postCreateCommand": "npm install",
+  "postAttachCommand": "npm start"
+}

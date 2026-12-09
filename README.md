@@ -18,6 +18,11 @@ Events: page visit, first answer changed ("checked a child"), click on an offici
 Not stored: cookies, IP addresses, names, eligibility answers. Visitors are counted with a hash that changes
 every day, so nobody can be followed from day to day. Bots and browsers with "Do Not Track" are skipped.
 
+## Test inside GitHub (Codespaces, free)
+On the repo page: **Code → Codespaces → Create codespace on main**. After 2–3 minutes the app starts by itself
+and opens in a new tab. Admin: add `/admin` to that address (user `admin`, password `kidstep-test-2026`).
+To share the test link: **Ports** tab → right-click port 3000 → **Port visibility → Public**.
+
 ## Quick test by IP address (fresh Ubuntu droplet)
 ```
 git clone https://github.com/Seng2018/kidstepfunds.git /opt/kidstepfunds

@@ -1,0 +1,27 @@
+# Test setup for GitHub Codespaces: the app plus its own PostgreSQL database.
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/javascript-node:20
+    volumes:
+      - ../..:/workspaces:cached
+    command: sleep infinity
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgres://kidstep:kidstep@db:5432/kidstep
+      ADMIN_USER: admin
+      ADMIN_PASSWORD: kidstep-test-2026   # test only - the real server uses its own .env
+      SALT_SECRET: codespaces-test-salt-7f3k9q
+      TEST_MODE: "1"
+    depends_on:
+      - db
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kidstep
+      POSTGRES_PASSWORD: kidstep
+      POSTGRES_DB: kidstep
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

@@ -327,7 +327,7 @@ let s={...EX};
 try{const v=JSON.parse(localStorage.getItem("kidstep")||"null");if(v&&typeof v==="object")s={...EX,...v}}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const TRACK=/(^|\.)kidstepfunds\.com$/.test(location.hostname)||location.hostname==="localhost"||/\.up\.railway\.app$/.test(location.hostname)||/^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname);
+const TRACK=/(^|\.)kidstepfunds\.com$/.test(location.hostname)||location.hostname==="localhost"||/\.(up\.railway\.app|app\.github\.dev)$/.test(location.hostname)||/^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname);
 const track=(e,d)=>{if(!TRACK)return;try{const b=JSON.stringify({e,d:d||{},l:s.lang,r:document.referrer||"",p:location.pathname});if(navigator.sendBeacon)navigator.sendBeacon("/api/track",new Blob([b],{type:"application/json"}));else fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true})}catch(x){}};
 let checked=false;const didCheck=()=>{if(!checked){checked=true;track("check")}};
 const fm=n=>"$"+Number(n).toLocaleString("en-US");
