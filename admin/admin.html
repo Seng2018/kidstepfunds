@@ -115,8 +115,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 "Nunito Sans",system-ui
 .st-new{color:#8a5a00}.st-paid{color:var(--green);font-weight:800}
 </style>
 <section class="band fam"><div class="wrap panel">
-  <h2>Families who want $39 help</h2>
-  <p class="note">They agreed to the success fee. Contact them, then update the status as their applications move.</p>
+  <h2>Families who chose $39 help</h2>
+  <p class="note">They paid $39 by card (money-back guarantee). Send each one their step-by-step guide, then update the status. "Not approved" means you owe a full refund: refund it in Stripe, then mark "Refunded".</p>
   <div class="sum" id="fsum"></div>
   <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Name</th><th>Contact</th><th>Language</th><th>Funds chosen</th><th>Status</th></tr></thead><tbody id="fam"></tbody></table></div>
 </div></section>
@@ -204,13 +204,14 @@ function render(){
   draw();
 }
 
-const STL={new:"New",helping:"Helping",approved:"Approved",billed:"Billed $39",paid:"Paid",not_approved:"Not approved"};
+const STL={new:"Not paid yet",paid:"Paid $39",helping:"Helping",approved:"Approved",not_approved:"Not approved → refund",refunded:"Refunded"};
 let fam=null;
-function sampleFam(){const n=["Somphone","Maria","Linh","Anong","Wei","Priya","James"],l=["lo","es","vi","th","zh","hi","en"],st=["new","helping","approved","billed","paid","paid","not_approved"],f=[["t1000","okst"],["529","prom"],["t1000"],["pctc","prom"],["529"],["dell","okst","529"],["prom"]];
+function sampleFam(){const n=["Somphone","Maria","Linh","Anong","Wei","Priya","James"],l=["lo","es","vi","th","zh","hi","en"],st=["paid","helping","approved","paid","new","refunded","not_approved"],f=[["t1000","okst"],["529","prom"],["t1000"],["pctc","prom"],["529"],["dell","okst","529"],["prom"]];
   return{statuses:Object.keys(STL),rows:n.map((x,i)=>({id:i+1,created_at:new Date(Date.now()-i*26*3600e3).toISOString(),name:x,email:i%2?null:x.toLowerCase()+"@example.com",phone:i%2?"(405) 555-01"+(10+i):null,sms_ok:!!(i%2),lang:l[i],funds:f[i],status:st[i]}))}}
 function renderFam(){
   const rows=fam.rows||[],c={};rows.forEach(r=>c[r.status]=(c[r.status]||0)+1);
-  $("fsum").innerHTML=`<span>${nf(rows.length)} families</span><span class="st-new">${nf(c.new||0)} new</span><span>${nf(c.approved||0)} approved</span><span>${nf(c.billed||0)} billed</span><span class="st-paid">${nf(c.paid||0)} paid · $${nf((c.paid||0)*39)}</span>`;
+  const kept=(c.paid||0)+(c.helping||0)+(c.approved||0);
+  $("fsum").innerHTML=`<span>${nf(rows.length)} families</span><span class="st-paid">${nf(kept)} paid · $${nf(kept*39)}</span><span>${nf(c.approved||0)} approved</span><span class="st-new">${nf(c.not_approved||0)} to refund</span><span>${nf(c.refunded||0)} refunded</span><span>${nf(c.new||0)} did not pay</span>`;
   $("fam").innerHTML=rows.map(r=>`<tr><td data-l="Date">${esc(new Date(r.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</td><td data-l="Name">${esc(r.name)}</td><td data-l="Contact">${r.email?`<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:""}${r.email&&r.phone?"<br>":""}${r.phone?`<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>${r.sms_ok?" · texts OK":""}`:""}</td><td data-l="Language">${esc(LANG[r.lang]||r.lang||"")}</td><td data-l="Funds">${esc((r.funds||[]).map(f=>PROG[f]||f).join(", "))}</td><td data-l="Status"><select data-id="${esc(r.id)}" aria-label="Status for ${esc(r.name)}">${(fam.statuses||Object.keys(STL)).map(sv=>`<option value="${esc(sv)}"${sv===r.status?" selected":""}>${esc(STL[sv]||sv)}</option>`).join("")}</select></td></tr>`).join("")||'<tr><td colspan="6" class="empty">No families yet.</td></tr>';
 }
 $("fam").addEventListener("change",async e=>{const sel=e.target.closest("select[data-id]");if(!sel)return;const r=fam.rows.find(x=>String(x.id)===sel.dataset.id);if(r)r.status=sel.value;renderFam();

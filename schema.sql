@@ -24,8 +24,13 @@ CREATE TABLE IF NOT EXISTS signups (
   sms_ok     BOOLEAN NOT NULL DEFAULT false,   -- agreed to text messages (TCPA consent)
   lang       TEXT,
   funds      TEXT[] NOT NULL DEFAULT '{}',
-  status     TEXT NOT NULL DEFAULT 'new',      -- new | helping | approved | billed | paid | not_approved
+  status     TEXT NOT NULL DEFAULT 'new',      -- new (not paid) | paid | helping | approved | not_approved | refunded
   note       TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS signups_created_idx ON signups (created_at DESC);
+
+-- Up-front $39 card payment (Stripe) with a money-back guarantee.
+ALTER TABLE signups ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
+ALTER TABLE signups ADD COLUMN IF NOT EXISTS amount_cents INTEGER;
+ALTER TABLE signups ADD COLUMN IF NOT EXISTS stripe_session TEXT;

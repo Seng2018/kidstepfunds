@@ -29,7 +29,7 @@ app.use((req, res, next) => {
 });
 
 // ---------- tracking ----------
-const EVENTS = new Set(["view", "check", "pick", "ready", "offer", "apply", "more", "cta", "lang", "legal"]);
+const EVENTS = new Set(["view", "check", "pick", "ready", "offer", "pay", "paid", "apply", "more", "cta", "lang", "legal"]);
 const PROGRAMS = new Set(["t1000", "tacct", "dell", "okst", "529", "prom", "pctc", "terms", "privacy", "x_ssn", "x_state", "x_prom", "x_pctc", "x_fafsa", "x_hs"]);
 const LANGS = new Set(["en", "es", "zh", "vi", "lo", "th", "hi"]);
 const BOT = /bot|crawl|spider|slurp|preview|monitor|headless|lighthouse|curl|wget|python|axios/i;
@@ -81,9 +81,49 @@ app.post("/api/track", express.json({ limit: "2kb", type: ["application/json", "
   } catch (e) { console.error("track:", e.message); }
 });
 
+// ---------- Stripe webhook (backup for payments when the parent closes the page early) ----------
+app.post("/api/stripe/webhook", express.raw({ type: "application/json", limit: "256kb" }), async (req, res) => {
+  if (!STRIPE_WH) return res.status(404).end();
+  const sig = String(req.headers["stripe-signature"] || "");
+  const t = (/(?:^|,)t=(\d+)/.exec(sig) || [])[1];
+  const v1s = [...sig.matchAll(/(?:^|,)v1=([0-9a-f]+)/g)].map(m => m[1]);
+  const payload = req.body instanceof Buffer ? req.body.toString("utf8") : "";
+  const expect = crypto.createHmac("sha256", STRIPE_WH).update(t + "." + payload).digest("hex");
+  if (!t || Math.abs(Date.now() / 1000 - Number(t)) > 300 || !v1s.some(v => safeEqual(v, expect))) return res.status(400).end();
+  try {
+    const ev = JSON.parse(payload);
+    if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") await markPaid(ev.data.object);
+    res.json({ received: true });
+  } catch (e) { console.error("webhook:", e.message); res.status(500).end(); }
+});
+
 // ---------- sign-ups for paid help ----------
 const FUNDS = new Set(["t1000", "tacct", "dell", "okst", "529", "prom", "pctc"]);
-const STATUSES = ["new", "helping", "approved", "billed", "paid", "not_approved"];
+// Families pay $39 up front; refund in full if no chosen fund approves the child.
+const STATUSES = ["new", "paid", "helping", "approved", "not_approved", "refunded"];
+const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || "";
+const STRIPE_WH = process.env.STRIPE_WEBHOOK_SECRET || "";
+const PUBLIC_URL = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
+const FEE_CENTS = 3900;
+const STRIPE_LOCALES = { en: "en", es: "es", zh: "zh", vi: "vi", th: "th", lo: "auto", hi: "auto" };
+async function stripe(method, path, form) {
+  const r = await fetch("https://api.stripe.com/v1/" + path, {
+    method, headers: { Authorization: "Bearer " + STRIPE_KEY, ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
+    body: form ? new URLSearchParams(form).toString() : undefined
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || "Stripe error " + r.status);
+  return j;
+}
+async function markPaid(session) {
+  if (!session || session.payment_status !== "paid") return null;
+  const id = Number(session.client_reference_id);
+  if (!Number.isInteger(id)) return null;
+  const r = await pool.query(
+    "UPDATE signups SET status = CASE WHEN status = 'new' THEN 'paid' ELSE status END, paid_at = COALESCE(paid_at, now()), amount_cents = $2, stripe_session = $3, updated_at = now() WHERE id = $1 RETURNING funds",
+    [id, session.amount_total || FEE_CENTS, session.id]);
+  return r.rows[0] || null;
+}
 const signHits = new Map();
 setInterval(() => signHits.clear(), 60 * 60 * 1000).unref();
 app.post("/api/signup", express.json({ limit: "4kb" }), async (req, res) => {
@@ -106,6 +146,66 @@ app.post("/api/signup", express.json({ limit: "4kb" }), async (req, res) => {
     );
     res.status(201).json({ ok: true, id: r.rows[0].id });
   } catch (e) { console.error("signup:", e.message); res.status(500).json({ error: "Could not save." }); }
+});
+
+function readContact(b) {
+  const name = String(b.name || "").trim().slice(0, 60);
+  const email = String(b.email || "").trim().toLowerCase().slice(0, 120);
+  const phone = String(b.phone || "").replace(/[^\d+]/g, "").slice(0, 16);
+  const okE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email), digits = phone.replace(/\D/g, "");
+  const okP = digits.length >= 10 && digits.length <= 15;
+  const funds = Array.isArray(b.funds) ? [...new Set(b.funds.filter(f => FUNDS.has(f)))] : [];
+  return { name, email: okE ? email : null, phone: okP ? phone : null, sms: !!b.sms && okP, lang: LANGS.has(b.lang) ? b.lang : null, funds, ok: !!name && (okE || okP) };
+}
+// Start a $39 card payment (Stripe Checkout). Without a Stripe key in TEST_MODE, the app shows a test receipt instead.
+app.post("/api/checkout", express.json({ limit: "4kb" }), async (req, res) => {
+  try {
+    const ip = req.headers["cf-connecting-ip"] || req.ip || "";
+    const n = (signHits.get(ip) || 0) + 1; signHits.set(ip, n);
+    if (n > 10) return res.status(429).json({ error: "Too many requests." });
+    const c = readContact(req.body || {});
+    if (!c.ok) return res.status(400).json({ error: "Name and an email or phone are required." });
+    const r = await pool.query(
+      "INSERT INTO signups (name, email, phone, sms_ok, lang, funds) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id",
+      [c.name, c.email, c.phone, c.sms, c.lang, c.funds]);
+    const id = r.rows[0].id;
+    if (!STRIPE_KEY) {
+      if (TEST_MODE) {
+        await pool.query("UPDATE signups SET status='paid', note='TEST: no card charged', paid_at=now(), amount_cents=0 WHERE id=$1", [id]);
+        return res.json({ test: true, id });
+      }
+      return res.status(503).json({ error: "Payments are not set up yet." });
+    }
+    const base = PUBLIC_URL || (req.protocol + "://" + req.get("host"));
+    const form = {
+      mode: "payment",
+      "line_items[0][quantity]": "1",
+      "line_items[0][price_data][currency]": "usd",
+      "line_items[0][price_data][unit_amount]": String(FEE_CENTS),
+      "line_items[0][price_data][product_data][name]": "KidStep Funds: step-by-step application help",
+      "line_items[0][price_data][product_data][description]": "One payment per family. Full refund if no fund you chose approves your child.",
+      client_reference_id: String(id),
+      "metadata[signup_id]": String(id),
+      success_url: base + "/?paid={CHECKOUT_SESSION_ID}",
+      cancel_url: base + "/",
+      locale: STRIPE_LOCALES[c.lang] || "auto"
+    };
+    if (c.email) form.customer_email = c.email;
+    const session = await stripe("POST", "checkout/sessions", form);
+    await pool.query("UPDATE signups SET stripe_session=$1 WHERE id=$2", [session.id, id]);
+    res.json({ url: session.url });
+  } catch (e) { console.error("checkout:", e.message); res.status(500).json({ error: "Could not start payment." }); }
+});
+// After Stripe sends the parent back: confirm the payment with Stripe itself.
+app.get("/api/checkout/status", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const sid = String(req.query.session || "");
+  if (!STRIPE_KEY || !/^cs_[A-Za-z0-9_]{10,200}$/.test(sid)) return res.status(400).json({ paid: false });
+  try {
+    const session = await stripe("GET", "checkout/sessions/" + encodeURIComponent(sid));
+    const row = await markPaid(session);
+    res.json({ paid: !!row, funds: row ? row.funds : [] });
+  } catch (e) { console.error("status:", e.message); res.status(500).json({ paid: false }); }
 });
 
 // ---------- admin ----------
@@ -183,7 +283,7 @@ app.get("/api/admin/stats", adminAuth, async (req, res) => {
 app.get("/api/admin/signups", adminAuth, async (req, res) => {
   res.set("Cache-Control", "no-store");
   try {
-    const r = await pool.query("SELECT id, created_at, name, email, phone, sms_ok, lang, funds, status, note FROM signups ORDER BY created_at DESC LIMIT 500");
+    const r = await pool.query("SELECT id, created_at, name, email, phone, sms_ok, lang, funds, status, note, paid_at, amount_cents FROM signups ORDER BY created_at DESC LIMIT 500");
     res.json({ statuses: STATUSES, rows: r.rows });
   } catch (e) { console.error("signups:", e.message); res.status(500).json({ error: "Could not load." }); }
 });

@@ -30,6 +30,8 @@ bash /opt/kidstepfunds/deploy.sh      # prints http://YOUR_IP and the admin pass
 ```
 Later updates: `bash /opt/kidstepfunds/update.sh`
 
+
+
 ## Deploy on a DigitalOcean droplet (same setup as Tanda Flash)
 1. Install Node 18+ and PostgreSQL, then create the database:
    ```
