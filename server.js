@@ -299,9 +299,8 @@ app.post("/api/admin/signups/:id", adminAuth, express.json({ limit: "4kb" }), as
 });
 
 // ---------- the public app ----------
-// The simple step-by-step version is the main page; the full version stays at /full.html.
+// The simple step-by-step version is the main page. (The older full version in public/index.html is not served.)
 app.get(["/", "/index.html"], (req, res) => res.sendFile(path.join(__dirname, "public", "simple.html")));
-app.get("/full.html", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 if (TEST_MODE) app.get("/robots.txt", (req, res) => res.type("text/plain").send("User-agent: *\nDisallow: /\n"));
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h", index: "index.html" }));
 app.get("/healthz", (req, res) => res.send("ok"));
