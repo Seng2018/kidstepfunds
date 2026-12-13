@@ -34,3 +34,11 @@ CREATE INDEX IF NOT EXISTS signups_created_idx ON signups (created_at DESC);
 ALTER TABLE signups ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
 ALTER TABLE signups ADD COLUMN IF NOT EXISTS amount_cents INTEGER;
 ALTER TABLE signups ADD COLUMN IF NOT EXISTS stripe_session TEXT;
+
+-- Helen: a private token per family, and each fund's progress as the parent reports it,
+-- e.g. {"ca_calkids": "submitted", "ny_excelsior": "approved", "person": "asked"}.
+ALTER TABLE signups ADD COLUMN IF NOT EXISTS token TEXT;
+ALTER TABLE signups ADD COLUMN IF NOT EXISTS progress JSONB NOT NULL DEFAULT '{}';
+-- Nationwide: the family's state, and whether they got one of the free spots.
+ALTER TABLE signups ADD COLUMN IF NOT EXISTS state TEXT;
+ALTER TABLE signups ADD COLUMN IF NOT EXISTS free BOOLEAN NOT NULL DEFAULT false;

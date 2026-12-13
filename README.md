@@ -54,3 +54,30 @@ Later updates: `bash /opt/kidstepfunds/update.sh`
 - Use a long ADMIN_PASSWORD and a random SALT_SECRET; never commit `.env` to GitHub.
 - Admin sign-in locks for 15 minutes after 10 wrong passwords.
 - Always serve over HTTPS (Cloudflare does this).
+
+## Nationwide funds (all 50 states + DC)
+`public/funds.js` lists each state's 529 plan and the education money programs we found for it: free starter deposits,
+savings matches and baby bonds, private-school/homeschool money (ESAs, vouchers, tax-credit scholarships, tax credits),
+and free-college programs. Parents pick their state; the page shows only that state's programs their child may qualify
+for. The same file feeds Helen and the admin dashboard. Programs change every year: review it before each school year.
+
+## First 50 families free
+`FREE_SPOTS` (default 50) families get help free; the offer shows how many spots are left, and the database counts them
+safely. After that, the normal $39 card payment with the money-back guarantee applies.
+
+## Helen, the AI assistant
+After a family joins (free or paid), Helen opens in their language with a step-by-step guide per fund, status buttons
+(Submitted / Approved / Not approved, shown in the dashboard), "Talk to a person", and AI answers to typed questions
+when `ANTHROPIC_API_KEY` is set. She says she is an AI, removes Social Security/bank/card-like numbers before sending,
+gives no investment advice, and never signs or submits for the parent. Chat is not stored on the server.
+
+## School search and free help for families
+On the school question, public school parents can find their child's school (`schools.js`). The server looks it up in
+the U.S. Department of Education's public school list (NCES Common Core of Data, via the Urban Institute Education Data
+Portal; `SCHOOL_DATA_YEAR`, default 2023) and caches each state for a day. If the school serves free meals to every
+student (Community Eligibility or Provision 2/3), the results say so. If the service is down, parents just skip the step.
+
+Results also show "More free help for your family" with official links and no fee: free school meals (including the 9
+states with free meals for all), Summer EBT / SUN Bucks, WIC, SNAP, Medicaid/CHIP, Head Start and child care help. Rules
+are in `public/funds.js` (`UMEALS`, `NOSUN`, `FPL`, `BEN`) and use the 2026 poverty guidelines with a household of
+children + 2 adults. Review them each year.

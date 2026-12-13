@@ -4,6 +4,9 @@ const path = require("path");
 const crypto = require("crypto");
 const express = require("express");
 const { Pool } = require("pg");
+const mountHelen = require("./helen");
+const mountSchools = require("./schools");
+const KSF = require("./public/funds.js");
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_USER = process.env.ADMIN_USER || "admin";
@@ -29,7 +32,7 @@ app.use((req, res, next) => {
 });
 
 // ---------- tracking ----------
-const EVENTS = new Set(["view", "check", "pick", "ready", "offer", "pay", "paid", "apply", "more", "cta", "lang", "legal"]);
+const EVENTS = new Set(["view", "check", "pick", "ready", "offer", "pay", "paid", "apply", "more", "cta", "lang", "legal", "helen", "school", "ben"]);
 const PROGRAMS = new Set(["t1000", "tacct", "dell", "okst", "529", "prom", "pctc", "terms", "privacy", "x_ssn", "x_state", "x_prom", "x_pctc", "x_fafsa", "x_hs"]);
 const LANGS = new Set(["en", "es", "zh", "vi", "lo", "th", "hi"]);
 const BOT = /bot|crawl|spider|slurp|preview|monitor|headless|lighthouse|curl|wget|python|axios/i;
@@ -98,7 +101,10 @@ app.post("/api/stripe/webhook", express.raw({ type: "application/json", limit: "
 });
 
 // ---------- sign-ups for paid help ----------
-const FUNDS = new Set(["t1000", "tacct", "dell", "okst", "529", "prom", "pctc"]);
+const FUNDS = new Set(KSF.P.map(p => p.id));
+const AUTO_FUNDS = new Set(KSF.P.filter(p => p.auto).map(p => p.id));
+// The first families get help free (default 50); after that it is $39.
+const FREE_SPOTS = Math.max(0, Number(process.env.FREE_SPOTS ?? 50));
 // Families pay $39 up front; refund in full if no chosen fund approves the child.
 const STATUSES = ["new", "paid", "helping", "approved", "not_approved", "refunded"];
 const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || "";
@@ -141,8 +147,8 @@ app.post("/api/signup", express.json({ limit: "4kb" }), async (req, res) => {
     const funds = Array.isArray(b.funds) ? [...new Set(b.funds.filter(f => FUNDS.has(f)))] : [];
     const lang = LANGS.has(b.lang) ? b.lang : null;
     const r = await pool.query(
-      "INSERT INTO signups (name, email, phone, sms_ok, lang, funds) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id",
-      [name, okE ? email : null, okP ? phone : null, !!b.sms && okP, lang, funds]
+      "INSERT INTO signups (name, email, phone, sms_ok, lang, funds, token) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id",
+      [name, okE ? email : null, okP ? phone : null, !!b.sms && okP, lang, funds, mountHelen.newToken()]
     );
     res.status(201).json({ ok: true, id: r.rows[0].id });
   } catch (e) { console.error("signup:", e.message); res.status(500).json({ error: "Could not save." }); }
@@ -155,7 +161,8 @@ function readContact(b) {
   const okE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email), digits = phone.replace(/\D/g, "");
   const okP = digits.length >= 10 && digits.length <= 15;
   const funds = Array.isArray(b.funds) ? [...new Set(b.funds.filter(f => FUNDS.has(f)))] : [];
-  return { name, email: okE ? email : null, phone: okP ? phone : null, sms: !!b.sms && okP, lang: LANGS.has(b.lang) ? b.lang : null, funds, ok: !!name && (okE || okP) };
+  const state = typeof b.st === "string" && KSF.STATES[b.st] ? b.st : null;
+  return { name, email: okE ? email : null, phone: okP ? phone : null, sms: !!b.sms && okP, lang: LANGS.has(b.lang) ? b.lang : null, funds, state, ok: !!name && (okE || okP) };
 }
 // Start a $39 card payment (Stripe Checkout). Without a Stripe key in TEST_MODE, the app shows a test receipt instead.
 app.post("/api/checkout", express.json({ limit: "4kb" }), async (req, res) => {
@@ -165,14 +172,35 @@ app.post("/api/checkout", express.json({ limit: "4kb" }), async (req, res) => {
     if (n > 10) return res.status(429).json({ error: "Too many requests." });
     const c = readContact(req.body || {});
     if (!c.ok) return res.status(400).json({ error: "Name and an email or phone are required." });
-    const r = await pool.query(
-      "INSERT INTO signups (name, email, phone, sms_ok, lang, funds) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id",
-      [c.name, c.email, c.phone, c.sms, c.lang, c.funds]);
-    const id = r.rows[0].id;
+    // Programs the state opens automatically are free to claim: we never charge for them.
+    if (!c.funds.some(f => !AUTO_FUNDS.has(f))) return res.status(400).json({ error: "Choose at least one fund." });
+    // The token lets this family's browser report its own progress to Helen, and nobody else's.
+    const token = mountHelen.newToken();
+    // First families free: count and insert under one lock so two parents cannot take the same last spot.
+    const db = await pool.connect();
+    let id, free = false;
+    try {
+      await db.query("BEGIN");
+      await db.query("SELECT pg_advisory_xact_lock(4242)");
+      const used = (await db.query("SELECT COUNT(*)::int AS n FROM signups WHERE free")).rows[0].n;
+      // One free spot per family: the same email or phone cannot take a second one.
+      const dup = used < FREE_SPOTS && (c.email || c.phone) ? (await db.query(
+        "SELECT 1 FROM signups WHERE free AND ((email IS NOT NULL AND lower(email) = lower($1)) OR (phone IS NOT NULL AND regexp_replace(phone, '[^0-9]', '', 'g') = regexp_replace(coalesce($2, ''), '[^0-9]', '', 'g')))",
+        [c.email || "", c.phone || "x"])).rowCount > 0 : false;
+      free = used < FREE_SPOTS && !dup;
+      const r = await db.query(
+        free
+          ? "INSERT INTO signups (name, email, phone, sms_ok, lang, funds, token, state, free, status, paid_at, amount_cents, note) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true,'paid',now(),0,'Free: first " + FREE_SPOTS + " families') RETURNING id"
+          : "INSERT INTO signups (name, email, phone, sms_ok, lang, funds, token, state) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
+        [c.name, c.email, c.phone, c.sms, c.lang, c.funds, token, c.state]);
+      id = r.rows[0].id;
+      await db.query("COMMIT");
+    } catch (e) { await db.query("ROLLBACK").catch(() => {}); throw e; } finally { db.release(); }
+    if (free) return res.json({ free: true, id, token });
     if (!STRIPE_KEY) {
       if (TEST_MODE) {
         await pool.query("UPDATE signups SET status='paid', note='TEST: no card charged', paid_at=now(), amount_cents=0 WHERE id=$1", [id]);
-        return res.json({ test: true, id });
+        return res.json({ test: true, id, token });
       }
       return res.status(503).json({ error: "Payments are not set up yet." });
     }
@@ -193,9 +221,18 @@ app.post("/api/checkout", express.json({ limit: "4kb" }), async (req, res) => {
     if (c.email) form.customer_email = c.email;
     const session = await stripe("POST", "checkout/sessions", form);
     await pool.query("UPDATE signups SET stripe_session=$1 WHERE id=$2", [session.id, id]);
-    res.json({ url: session.url });
+    res.json({ url: session.url, id, token });
   } catch (e) { console.error("checkout:", e.message); res.status(500).json({ error: "Could not start payment." }); }
 });
+// How many free spots are left (shown on the offer).
+app.get("/api/spots", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const used = (await pool.query("SELECT COUNT(*)::int AS n FROM signups WHERE free")).rows[0].n;
+    res.json({ left: Math.max(0, FREE_SPOTS - used), of: FREE_SPOTS });
+  } catch (e) { console.error("spots:", e.message); res.json({ left: 0, of: FREE_SPOTS }); }
+});
+
 // After Stripe sends the parent back: confirm the payment with Stripe itself.
 app.get("/api/checkout/status", async (req, res) => {
   res.set("Cache-Control", "no-store");
@@ -247,7 +284,8 @@ app.get("/api/admin/stats", adminAuth, async (req, res) => {
            COUNT(DISTINCT visitor) FILTER (WHERE event='ready')::int AS ready,
            COUNT(DISTINCT visitor) FILTER (WHERE event='offer')::int AS offers,
            COUNT(*) FILTER (WHERE event='apply')::int AS applies,
-           COUNT(DISTINCT visitor) FILTER (WHERE event='apply')::int AS appliers
+           COUNT(DISTINCT visitor) FILTER (WHERE event='apply')::int AS appliers,
+           COUNT(DISTINCT visitor) FILTER (WHERE event='helen')::int AS helen
          FROM events WHERE ${cur}`),
       q(`SELECT
            COUNT(DISTINCT visitor) FILTER (WHERE event='view')::int AS visitors,
@@ -256,7 +294,8 @@ app.get("/api/admin/stats", adminAuth, async (req, res) => {
            COUNT(DISTINCT visitor) FILTER (WHERE event='ready')::int AS ready,
            COUNT(DISTINCT visitor) FILTER (WHERE event='offer')::int AS offers,
            COUNT(*) FILTER (WHERE event='apply')::int AS applies,
-           COUNT(DISTINCT visitor) FILTER (WHERE event='apply')::int AS appliers
+           COUNT(DISTINCT visitor) FILTER (WHERE event='apply')::int AS appliers,
+           COUNT(DISTINCT visitor) FILTER (WHERE event='helen')::int AS helen
          FROM events WHERE ts >= now() - ($1*2 || ' days')::interval AND ts < now() - ($1 || ' days')::interval`),
       q(`SELECT to_char(d, 'YYYY-MM-DD') AS day,
            COALESCE(COUNT(DISTINCT e.visitor) FILTER (WHERE e.event='view'),0)::int AS visitors,
@@ -283,7 +322,7 @@ app.get("/api/admin/stats", adminAuth, async (req, res) => {
 app.get("/api/admin/signups", adminAuth, async (req, res) => {
   res.set("Cache-Control", "no-store");
   try {
-    const r = await pool.query("SELECT id, created_at, name, email, phone, sms_ok, lang, funds, status, note, paid_at, amount_cents FROM signups ORDER BY created_at DESC LIMIT 500");
+    const r = await pool.query("SELECT id, created_at, name, email, phone, sms_ok, lang, funds, status, note, paid_at, amount_cents, progress, free, state FROM signups ORDER BY created_at DESC LIMIT 500");
     res.json({ statuses: STATUSES, rows: r.rows });
   } catch (e) { console.error("signups:", e.message); res.status(500).json({ error: "Could not load." }); }
 });
@@ -297,6 +336,10 @@ app.post("/api/admin/signups/:id", adminAuth, express.json({ limit: "4kb" }), as
     res.json({ ok: true });
   } catch (e) { console.error("signup update:", e.message); res.status(500).json({ error: "Could not save." }); }
 });
+
+// ---------- Helen, the AI assistant ----------
+mountHelen(app, pool);
+mountSchools(app);
 
 // ---------- the public app ----------
 // The simple step-by-step version is the main page. (The older full version in public/index.html is not served.)
