@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const express = require("express");
 const { Pool } = require("pg");
 const mountHelen = require("./helen");
+const mountSchools = require("./schools");
 const KSF = require("./public/funds.js");
 
 const PORT = Number(process.env.PORT || 3000);
@@ -31,7 +32,7 @@ app.use((req, res, next) => {
 });
 
 // ---------- tracking ----------
-const EVENTS = new Set(["view", "check", "pick", "ready", "offer", "pay", "paid", "apply", "more", "cta", "lang", "legal", "helen"]);
+const EVENTS = new Set(["view", "check", "pick", "ready", "offer", "pay", "paid", "apply", "more", "cta", "lang", "legal", "helen", "school", "ben"]);
 const PROGRAMS = new Set(["t1000", "tacct", "dell", "okst", "529", "prom", "pctc", "terms", "privacy", "x_ssn", "x_state", "x_prom", "x_pctc", "x_fafsa", "x_hs"]);
 const LANGS = new Set(["en", "es", "zh", "vi", "lo", "th", "hi"]);
 const BOT = /bot|crawl|spider|slurp|preview|monitor|headless|lighthouse|curl|wget|python|axios/i;
@@ -332,6 +333,7 @@ app.post("/api/admin/signups/:id", adminAuth, express.json({ limit: "4kb" }), as
 
 // ---------- Helen, the AI assistant ----------
 mountHelen(app, pool);
+mountSchools(app);
 
 // ---------- the public app ----------
 // The simple step-by-step version is the main page. (The older full version in public/index.html is not served.)

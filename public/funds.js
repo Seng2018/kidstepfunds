@@ -230,6 +230,22 @@
       x: "Alaska scholarship for students who take a rigorous high school curriculum and meet GPA or test score levels." },
   ];
 
-  const data = { STATES, KINDS, P };
+  // ---------- free help for families (no fee from KidStep Funds) ----------
+  // States that pay for breakfast and lunch for every public school student, 2026-27.
+  const UMEALS = ["CA", "CO", "ME", "MA", "MI", "MN", "NM", "NY", "VT"];
+  // States NOT running Summer EBT (SUN Bucks) statewide in 2026 (USDA map, Aug 2026; Oklahoma: tribal nations only).
+  const NOSUN = ["AK", "FL", "GA", "ID", "IN", "MS", "OK", "SC", "SD", "TN", "TX", "UT"];
+  // 2026 HHS poverty guidelines: [first person, each added person].
+  const FPL = { def: [15960, 5680], AK: [19950, 7100], HI: [18360, 6530] };
+  const BEN = {
+    meals: "https://www.fna.usda.gov/schoolmeals/income-eligibility-guidelines",
+    sun: "https://www.fna.usda.gov/sebt/participating",
+    wic: "https://www.fns.usda.gov/wic",
+    snap: "https://www.fns.usda.gov/snap/state-directory",
+    med: "https://www.insurekidsnow.gov",
+    hs: "https://www.acf.hhs.gov/ohs",
+    cc: "https://childcare.gov",
+  };
+  const data = { STATES, KINDS, P, UMEALS, NOSUN, FPL, BEN };
   if (typeof module !== "undefined" && module.exports) module.exports = data; else window.KSF = data;
 })();
