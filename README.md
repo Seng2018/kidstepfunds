@@ -54,3 +54,19 @@ Later updates: `bash /opt/kidstepfunds/update.sh`
 - Use a long ADMIN_PASSWORD and a random SALT_SECRET; never commit `.env` to GitHub.
 - Admin sign-in locks for 15 minutes after 10 wrong passwords.
 - Always serve over HTTPS (Cloudflare does this).
+
+## Nationwide funds (all 50 states + DC)
+`public/funds.js` lists each state's 529 plan and the education money programs we found for it: free starter deposits,
+savings matches and baby bonds, private-school/homeschool money (ESAs, vouchers, tax-credit scholarships, tax credits),
+and free-college programs. Parents pick their state; the page shows only that state's programs their child may qualify
+for. The same file feeds Helen and the admin dashboard. Programs change every year: review it before each school year.
+
+## First 50 families free
+`FREE_SPOTS` (default 50) families get help free; the offer shows how many spots are left, and the database counts them
+safely. After that, the normal $39 card payment with the money-back guarantee applies.
+
+## Helen, the AI assistant
+After a family joins (free or paid), Helen opens in their language with a step-by-step guide per fund, status buttons
+(Submitted / Approved / Not approved, shown in the dashboard), "Talk to a person", and AI answers to typed questions
+when `ANTHROPIC_API_KEY` is set. She says she is an AI, removes Social Security/bank/card-like numbers before sending,
+gives no investment advice, and never signs or submits for the parent. Chat is not stored on the server.

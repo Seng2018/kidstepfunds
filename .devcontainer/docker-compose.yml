@@ -12,6 +12,8 @@ services:
       ADMIN_PASSWORD: kidstep-test-2026   # test only - the real server uses its own .env
       SALT_SECRET: codespaces-test-salt-7f3k9q
       TEST_MODE: "1"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}   # optional: add it as a Codespaces secret to let Helen answer typed questions
+      SUPPORT_EMAIL: help@kidstepfunds.com
     depends_on:
       - db
   db:
