@@ -67,7 +67,7 @@
     WY: ["Wyoming", null, "https://www.collegesavings.org/find-my-states-529-plan"],
   };
   const ED = s => "https://www.edchoice.org/school-choice/state/" + s + "/";
-  const KINDS = ["seed", "match", "bond", "esa", "voucher", "tcs", "credit", "promise", "merit"];
+  const KINDS = ["seed", "match", "bond", "esa", "voucher", "tcs", "credit", "promise", "merit", "tax", "fed"];
   const D_SEED = ["bc", "pid", "pssn"], D_K12 = ["tax", "school", "addr"], D_COL = ["tax", "school", "addr"];
 
   const P = [
@@ -165,7 +165,7 @@
     { id: "tx_efa", s: "TX", k: "esa", n: "Texas Education Freedom Accounts", u: ED("texas"), off: false, a: 10474, per: "yr", ah: 2000, sch: ["priv", "home"], d: D_K12,
       x: "ESA of about $10,474 for private school (up to $30,000 with a disability) or $2,000 for homeschool, 2026-27. Demand is far above funding; priority groups and a lottery apply." },
     { id: "ut_fitsall", s: "UT", k: "esa", n: "Utah Fits All Scholarship", u: "https://www.utahfitsall.org", a: 8000, per: "yr", ah: 6000, sch: ["priv", "home"], d: D_K12,
-      x: "ESA up to $8,000 for private school, or $4,000-$6,000 for home-based students." },
+      x: "ESA up to $8,000 for private school, or $4,000-$6,000 for home-based students. The program has been challenged in court: check its current status before applying." },
     { id: "va_tcs", s: "VA", k: "tcs", n: "Education Improvement Scholarships", u: ED("virginia"), off: false, a: 0, per: "yr", sch: ["priv"], lim: true, d: D_K12,
       x: "Tax-credit scholarships for private school for families under an income limit; amounts set by each scholarship organization." },
     { id: "wv_hope", s: "WV", k: "esa", n: "Hope Scholarship", u: ED("west-virginia"), off: false, a: 5435, per: "yr", sch: ["priv", "home"], d: D_K12,
@@ -178,6 +178,8 @@
       x: "Federally funded scholarship up to about $10,000 (K-8) or $15,000 (9-12) for DC families under an income limit." },
 
     // ---------- free or lower college tuition ----------
+    { id: "ca_calkids_k12", s: "CA", k: "seed", n: "CalKIDS for students", u: "https://calkids.org", a: 500, per: "once", age: [6, 18], sch: ["pub"], auto: true, lim: true, d: [],
+      x: "California automatically puts $500 in a CalKIDS account for eligible low-income public school students in grades 1-12 (plus $500 more for foster or homeless youth). Families claim it online at calkids.org." },
     { id: "ok_promise", s: "OK", k: "promise", n: "Oklahoma's Promise", u: "https://www.okpromise.org", g: 8, inc: 60000, d: D_COL,
       x: "Free public college tuition. Students enroll in grades 8-11 (seniors until Dec 31). Family income limit about $60,000 (1-2 children), $70,000 (3-4) or $80,000 (5+), checked again at $100,000 in college." },
     { id: "tn_promise", s: "TN", k: "promise", n: "Tennessee Promise", u: "https://www.tn.gov/tnpromise", g: 12, d: D_COL,
@@ -228,7 +230,53 @@
       x: "Nevada scholarship for high school graduates with a 3.25 GPA who attend a Nevada college." },
     { id: "ak_aps", s: "AK", k: "merit", n: "Alaska Performance Scholarship", u: "https://acpe.alaska.gov", g: 12, d: D_COL,
       x: "Alaska scholarship for students who take a rigorous high school curriculum and meet GPA or test score levels." },
+
+    // ---------- state tax breaks for saving in the state's 529 plan (2026, per The College Investor's state pages) ----------
+    { id: "al_tax529", s: "AL", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $5,000 a year ($10,000 married filing jointly) for CollegeCounts 529 contributions." },
+    { id: "az_tax529", s: "AZ", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $2,000 per beneficiary ($4,000 joint) for contributions to any state's 529 plan." },
+    { id: "ar_tax529", s: "AR", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $5,000 per taxpayer for the Arkansas plan, plus up to $3,000 for other states' plans." },
+    { id: "co_tax529", s: "CO", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct contributions to CollegeInvest up to a high yearly limit per beneficiary (over $26,000 single in 2026)." },
+    { id: "ct_tax529", s: "CT", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $5,000 ($10,000 joint) for CHET contributions, with a five-year carryforward." },
+    { id: "de_tax529", s: "DE", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Income-limited deduction up to $1,000 per taxpayer ($2,000 joint) for DE529 contributions." },
+    { id: "dc_tax529", s: "DC", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $4,000 per account owner ($8,000 joint) for DC College Savings Plan contributions." },
+    { id: "ga_tax529", s: "GA", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $4,000 per beneficiary ($8,000 joint) for Path2College 529 contributions." },
+    { id: "id_tax529", s: "ID", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $6,000 ($12,000 joint) for IDeal contributions." },
+    { id: "il_tax529", s: "IL", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $10,000 ($20,000 joint) for Bright Start contributions." },
+    { id: "in_tax529", s: "IN", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "20% tax credit on Indiana529 contributions, up to $1,500 a year." },
+    { id: "ia_tax529", s: "IA", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to about $6,100 per beneficiary (2026) for ISave 529 contributions." },
+    { id: "ks_tax529", s: "KS", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $3,000 per beneficiary ($6,000 joint) for contributions to any state's 529 plan." },
+    { id: "la_tax529", s: "LA", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $2,400 per account ($4,800 joint) for START contributions." },
+    { id: "me_tax529", s: "ME", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $1,000 per beneficiary for contributions to any state's 529 plan." },
+    { id: "md_tax529", s: "MD", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Subtract up to $2,500 per beneficiary for Maryland 529 contributions." },
+    { id: "ma_tax529", s: "MA", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $1,000 ($2,000 joint) for U.Fund contributions." },
+    { id: "mi_tax529", s: "MI", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $5,000 ($10,000 joint) for MI 529 contributions, net of same-year withdrawals." },
+    { id: "mn_tax529", s: "MN", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Subtract up to $1,500 ($3,000 joint) or take a credit up to $500, for any state's 529 plan." },
+    { id: "ms_tax529", s: "MS", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $10,000 ($20,000 joint) for MACS contributions." },
+    { id: "mo_tax529", s: "MO", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $8,000 per taxpayer ($16,000 joint) for contributions to any state's 529 plan." },
+    { id: "mt_tax529", s: "MT", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to about $4,600 ($9,200 joint) for contributions to any state's 529 plan." },
+    { id: "ne_tax529", s: "NE", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Account owners deduct up to $10,000 per return for NEST contributions." },
+    { id: "nj_tax529", s: "NJ", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $10,000 for NJBEST contributions, for gross income of $200,000 or less." },
+    { id: "nm_tax529", s: "NM", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct all contributions to The Education Plan, with no yearly cap." },
+    { id: "ny_tax529", s: "NY", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $5,000 per account owner ($10,000 joint) for NY 529 contributions." },
+    { id: "nd_tax529", s: "ND", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $5,000 ($10,000 joint) for College SAVE contributions." },
+    { id: "oh_tax529", s: "OH", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $4,000 per beneficiary for CollegeAdvantage contributions." },
+    { id: "ok_tax529", s: "OK", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $10,000 per return ($20,000 joint) for Oklahoma 529 contributions." },
+    { id: "or_tax529", s: "OR", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Refundable credit up to about $190 per return ($380 joint) for Embark contributions." },
+    { id: "pa_tax529", s: "PA", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $19,000 per beneficiary ($38,000 joint) for contributions to any state's 529 plan." },
+    { id: "ri_tax529", s: "RI", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $500 per return ($1,000 joint) for CollegeBound contributions." },
+    { id: "sc_tax529", s: "SC", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct all contributions to Future Scholar, with no dollar cap." },
+    { id: "ut_tax529", s: "UT", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Tax credit of 4.45% on up to $2,560 per beneficiary ($5,120 joint) for my529 contributions (2026)." },
+    { id: "vt_tax529", s: "VT", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "10% tax credit, up to $250 per beneficiary ($500 joint), for VT529 contributions." },
+    { id: "va_tax529", s: "VA", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to $4,000 per account for Invest529 contributions." },
+    { id: "wv_tax529", s: "WV", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct all contributions to SMART529, with no yearly cap." },
+    { id: "wi_tax529", s: "WI", k: "tax", n: null, u: null, a: 0, d: ["tax", "pid", "pssn"], x: "Deduct up to about $5,280 per beneficiary (2026) for Edvest contributions." },
+
+    // ---------- federal, every state ----------
+    { id: "us_pell", s: "US", k: "fed", n: "Federal Pell Grant (FAFSA)", u: "https://studentaid.gov", a: 7395, per: "yr", g: 11, inc: 100000, lim: true, d: ["tax", "pid", "pssn"],
+      x: "Federal grant for college or career school, up to about $7,395 a year, based on family income. Students apply with the FAFSA, which opens Oct 1 of senior year; many state grants use the same form." },
   ];
+
+  for (const p of P) if (p.k === "tax") { const st = STATES[p.s]; p.n = (st[1] || "529") + " tax break"; p.u = st[2]; }
 
   // ---------- free help for families (no fee from KidStep Funds) ----------
   // States that pay for breakfast and lunch for every public school student, 2026-27.

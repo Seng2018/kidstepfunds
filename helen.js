@@ -10,6 +10,7 @@ const API_URL = (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "help@kidstepfunds.com";
 // Cost guard: Helen stops answering typed questions for the day after this many replies.
 const DAILY_LIMIT = Number(process.env.HELEN_DAILY_LIMIT || 2000);
+const FAMILY_DAILY = Number(process.env.HELEN_FAMILY_DAILY || 40);
 
 const LANG_NAMES = { en: "English", es: "Spanish", zh: "Simplified Chinese", vi: "Vietnamese", lo: "Lao", th: "Thai", hi: "Hindi" };
 
@@ -88,6 +89,7 @@ module.exports = function mountHelen(app, pool) {
   const FUND_IDS = new Set(Object.keys(FUNDS)), DOC_IDS = new Set(Object.keys(DOCS));
   const perIp = new Map();
   let day = "", used = 0;
+  const perFamily = new Map();
   setInterval(() => perIp.clear(), 60 * 60 * 1000).unref();
 
   app.get("/api/helen/config", (req, res) => res.json({ ai: !!API_KEY, email: SUPPORT_EMAIL }));
@@ -96,11 +98,20 @@ module.exports = function mountHelen(app, pool) {
     const ip = req.headers["cf-connecting-ip"] || req.ip || "";
     const n = (perIp.get(ip) || 0) + 1; perIp.set(ip, n);
     if (n > 40) return res.status(429).json({ error: "busy" });
-    const today = new Date().toISOString().slice(0, 10);
-    if (today !== day) { day = today; used = 0; }
-    if (!API_KEY || used >= DAILY_LIMIT) return res.json({ fallback: true });
-
     const b = req.body || {};
+    // Only families who joined (free or paid) can use Helen's AI, and each family has its own daily cap,
+    // so nobody can use up the AI budget meant for paying families.
+    const fid = Number(b.id), ftoken = String(b.token || "");
+    if (!Number.isInteger(fid) || !/^[A-Za-z0-9_-]{20,40}$/.test(ftoken)) return res.status(401).json({ error: "join first" });
+    try {
+      const ok = await pool.query("SELECT 1 FROM signups WHERE id = $1 AND token = $2 AND status IN ('paid','helping','approved')", [fid, ftoken]);
+      if (!ok.rowCount) return res.status(401).json({ error: "join first" });
+    } catch (e) { console.error("helen auth:", e.message); return res.json({ fallback: true }); }
+    const today = new Date().toISOString().slice(0, 10);
+    if (today !== day) { day = today; used = 0; perFamily.clear(); }
+    const fam = (perFamily.get(fid) || 0) + 1; perFamily.set(fid, fam);
+    if (!API_KEY || used >= DAILY_LIMIT || fam > FAMILY_DAILY) return res.json({ fallback: true });
+
     const c = b.ctx || {};
     const progress = {};
     if (c.progress && typeof c.progress === "object") for (const [k, v] of Object.entries(c.progress)) if (FUND_IDS.has(k) && STATUS.has(v)) progress[k] = v;
@@ -131,6 +142,24 @@ module.exports = function mountHelen(app, pool) {
       console.error("helen:", e.name === "AbortError" ? "timed out" : e.message);
       res.json({ fallback: true });
     } finally { clearTimeout(timer); }
+  });
+
+  // A family's own restore link (/?h=<id>.<token>) brings Helen back on any device.
+  const meHits = new Map();
+  setInterval(() => meHits.clear(), 60 * 60 * 1000).unref();
+  app.get("/api/helen/me", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const ip = req.headers["cf-connecting-ip"] || req.ip || "";
+    const n = (meHits.get(ip) || 0) + 1; meHits.set(ip, n);
+    if (n > 30) return res.status(429).json({ error: "busy" });
+    const id = Number(req.query.id), token = String(req.query.token || "");
+    if (!Number.isInteger(id) || !/^[A-Za-z0-9_-]{20,40}$/.test(token)) return res.status(400).json({ error: "bad request" });
+    try {
+      const r = await pool.query("SELECT id, name, funds, progress, state, free FROM signups WHERE id = $1 AND token = $2 AND status IN ('paid','helping','approved','not_approved')", [id, token]);
+      if (!r.rowCount) return res.status(404).json({ error: "not found" });
+      const x = r.rows[0];
+      res.json({ id: x.id, name: x.name, funds: x.funds, progress: x.progress, state: x.state, free: x.free });
+    } catch (e) { console.error("helen me:", e.message); res.status(500).json({ error: "error" }); }
   });
 
   // The parent taps Submitted / Approved / Not approved, or asks for a person.

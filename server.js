@@ -102,6 +102,7 @@ app.post("/api/stripe/webhook", express.raw({ type: "application/json", limit: "
 
 // ---------- sign-ups for paid help ----------
 const FUNDS = new Set(KSF.P.map(p => p.id));
+const AUTO_FUNDS = new Set(KSF.P.filter(p => p.auto).map(p => p.id));
 // The first families get help free (default 50); after that it is $39.
 const FREE_SPOTS = Math.max(0, Number(process.env.FREE_SPOTS ?? 50));
 // Families pay $39 up front; refund in full if no chosen fund approves the child.
@@ -171,7 +172,8 @@ app.post("/api/checkout", express.json({ limit: "4kb" }), async (req, res) => {
     if (n > 10) return res.status(429).json({ error: "Too many requests." });
     const c = readContact(req.body || {});
     if (!c.ok) return res.status(400).json({ error: "Name and an email or phone are required." });
-    if (!c.funds.length) return res.status(400).json({ error: "Choose at least one fund." });
+    // Programs the state opens automatically are free to claim: we never charge for them.
+    if (!c.funds.some(f => !AUTO_FUNDS.has(f))) return res.status(400).json({ error: "Choose at least one fund." });
     // The token lets this family's browser report its own progress to Helen, and nobody else's.
     const token = mountHelen.newToken();
     // First families free: count and insert under one lock so two parents cannot take the same last spot.
@@ -181,7 +183,11 @@ app.post("/api/checkout", express.json({ limit: "4kb" }), async (req, res) => {
       await db.query("BEGIN");
       await db.query("SELECT pg_advisory_xact_lock(4242)");
       const used = (await db.query("SELECT COUNT(*)::int AS n FROM signups WHERE free")).rows[0].n;
-      free = used < FREE_SPOTS;
+      // One free spot per family: the same email or phone cannot take a second one.
+      const dup = used < FREE_SPOTS && (c.email || c.phone) ? (await db.query(
+        "SELECT 1 FROM signups WHERE free AND ((email IS NOT NULL AND lower(email) = lower($1)) OR (phone IS NOT NULL AND regexp_replace(phone, '[^0-9]', '', 'g') = regexp_replace(coalesce($2, ''), '[^0-9]', '', 'g')))",
+        [c.email || "", c.phone || "x"])).rowCount > 0 : false;
+      free = used < FREE_SPOTS && !dup;
       const r = await db.query(
         free
           ? "INSERT INTO signups (name, email, phone, sms_ok, lang, funds, token, state, free, status, paid_at, amount_cents, note) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true,'paid',now(),0,'Free: first " + FREE_SPOTS + " families') RETURNING id"
